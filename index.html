@@ -255,12 +255,12 @@ return `<section><h1>${P.n?`${known} multiplication${known>1?'s':''} sue${known>
 <div class="row key" style="margin-top:12px"><span class="n2">Sue</span><span class="n1">En cours</span><span class="n3">À revoir</span><span class="n0">Pas encore vue</span></div>
 ${w.length?`<h2>À revoir</h2><p>${w.slice(0,12).map(k=>{const q=parse(k);return `${q.a} ${sign(q.o)} ${q.b} = ${res(q)}`}).join(' ; ')}${w.length>12?` ; et ${w.length-12} autres`:''}</p><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
 ${P.n?`<p style="margin-top:28px"><button data-reset="1">${sure?'Oui, tout effacer':'Effacer mes progrès'}</button> ${sure?'<button data-keep="1">Annuler</button>':''}</p>`:''}</section>`},
-play(){const q=G.q,fixing=G.st==='bad';
-return `<section class="play ${P.set.kb?'phone':''}"><div class="top"><button data-quit="1">${G.mode==='i'?'Stop':'Arrêter'}</button><div class="bar" ${G.mode==='i'?'style="visibility:hidden"':''}><i id="fill"></i></div><b id="left"></b></div>
+play(){const q=G.q,fixing=G.st==='bad',off=G.st==='pause';
+return `<section class="play ${P.set.kb?'phone':''}"><div class="top"><button data-quit="1">${G.mode==='i'?'Stop':'Arrêter'}</button><button data-pause="1" ${G.st?'hidden':''}>Pause</button><div class="bar" ${G.mode==='i'?'style="visibility:hidden"':''}><i id="fill"></i></div><b id="left"></b></div>
 <div class="live"><span>Temps <span id="time"></span></span><span class="bad" ${G.cnt?'':'hidden'}>Fautes : <span id="err"></span></span></div>
-<div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Tu as tapé ${typed(G.w)}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
+<div class="ask" aria-live="polite">${off?`<h1>En pause</h1><p class="soft">Le temps est arrêté et le calcul est caché.</p>`:fixing?`<div class="fix"><p class="bad">Tu as tapé ${typed(G.w)}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
 `<p class="prev" id="prev">${G.last||''}</p><div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="box"><div class="a" id="ans">${G.in}</div>${P.set.kb?'<input id="kb" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta réponse"><p class="hint soft">Touche la case pour ouvrir le clavier</p>':''}</div>`}</div>
-${fixing?'<button class="go" data-next="1">J’ai compris</button>':P.set.kb?'':`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>`}</section>`},
+${off?'<button class="go" data-resume="1">Reprendre</button>':fixing?'<button class="go" data-next="1">J’ai compris</button>':P.set.kb?'':`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>`}</section>`},
 end(){const m=[...new Set(G.miss)],sl=slow(),by=G.log.filter(x=>!x.x).sort((a,b)=>a.ms-b.ms),best=by[0],worst=by[by.length-1],pc=G.n?Math.round(G.ok/G.n*100):0;
 return `<section><h1>${!G.n?'Partie arrêtée':!G.cnt?'Partie terminée':!G.err?'Sans faute !':pc>=80?'Très bien !':'Continue, ça rentre'}</h1>
 <div class="figs two"><div><b>${clockTxt(G.ms)}</b>temps total</div><div><b>${G.n&&G.ms?(G.n/G.ms*60000).toFixed(1).replace('.',','):'–'}</b>réponses par minute</div>
@@ -295,12 +295,17 @@ function next(){if(!G||view!=='play')return;clock();if(view!=='play')return;
 // Temps de réponse en millisecondes : de l'affichage du calcul au dernier chiffre, sans le temps où l'appli est cachée
 let t0=0,hid=0;
 function shown(){t0=performance.now();hid=document.hidden?t0:0}
-document.addEventListener('visibilitychange',()=>{const n=performance.now();if(document.hidden){hid=n;if(view==='play'&&G.st!=='bad')G.ms+=n-tick;tick=n}else{tick=n;if(hid){t0+=n-hid;hid=0}}});
+document.addEventListener('visibilitychange',()=>{const n=performance.now();if(document.hidden){hid=n;if(view==='play'&&!G.st)G.ms+=n-tick;tick=n}else{tick=n;if(hid){t0+=n-hid;hid=0}}});
 const msTxt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f')+'\u00a0ms';
 const typed=w=>w.length>1?`${w.slice(0,-1).join(', ')} puis ${w[w.length-1]}`:w[0];
 function slow(){const m={};for(const x of G.log){if(x.x)continue;const k=key(x.q),e=m[k]??={q:x.q,n:0,l:[],w:0,lo:1e9,hi:0};e.n++;e.l.push(x.ms);e.lo=Math.min(e.lo,x.ms);e.hi=Math.max(e.hi,x.ms);e.w+=x.w.length}
   return Object.values(m).map(e=>{const u=usual(e.l);return{...e,avg:u.m,out:u.out}}).sort((a,b)=>b.avg-a.avg)}
 function slowRows(l,max){return `<div class="slow">${l.map(e=>`<b>${e.q.a} ${sign(e.q.o)} ${e.q.b}</b><div><i style="width:${e.avg/max*100}%"></i>${e.n>1?`<small>de ${msTxt(e.lo).replace('\u00a0ms','')} à ${msTxt(e.hi).replace('\u00a0ms','')}</small>`:''}</div><span>${msTxt(e.avg)}<small>${e.n} fois${e.w?`, ${e.w} faute${e.w>1?'s':''}`:''}${e.out?`<br>${e.out} temps écarté${e.out>1?'s':''}`:''}</small></span>`).join('')}</div>`}
+// Pause : le temps déjà passé sur le calcul est mis de côté, puis repris tel quel
+function pause(){if(view!=='play'||G.st)return;clock();if(view!=='play')return;
+  G.el=performance.now()-t0;G.st='pause';moved=performance.now();draw()}
+function resume(){if(view!=='play'||G.st!=='pause')return;
+  G.st='';tick=performance.now();back=tick;draw();$('#kb')?.focus();t0=performance.now()-G.el;hid=0}
 // Un calcul terminé : trouvé, ou montré après deux fautes
 function done(st){const ms=Math.round(performance.now()-t0),k=key(G.q),f=P.f[k]||{s:0,w:0};clock();if(view!=='play')return;
   G.n++;P.n++;if(st==='ok')keep(k,ms);G.log.push({q:G.q,ms,w:G.w,x:st==='bad'});
@@ -322,16 +327,16 @@ function press(k){if(view!=='play'||G.st)return;
   red=setTimeout(()=>{const e=$('#ans');if(e&&!G.st){e.textContent=G.in;e.className='a'}},450)}
 const tgl=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
 // Les touches réagissent dès que le doigt se pose. Le relâchement, ou une frappe en trop, ne doit pas activer un bouton apparu dessous
-let onKey=false, moved=-1e9;
+let onKey=false, moved=-1e9, back=-1e9;
 document.addEventListener('pointerdown',ev=>{const b=ev.target.closest?.('[data-k]');onKey=!!b;if(!b||ev.button>0)return;
-  ev.preventDefault();b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90);press(b.dataset.k)});
+  ev.preventDefault();if(performance.now()-back<250)return;b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90);press(b.dataset.k)});
 // Clavier du téléphone : chaque chiffre reçu est jugé tout de suite, le champ reste vide
 document.addEventListener('input',ev=>{if(ev.target.id!=='kb')return;const v=ev.target.value;ev.target.value='';for(const c of v)if(/\d/.test(c))press(c)});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,s=P.set;
   if(ev.detail&&(onKey||performance.now()-moved<350))return;
   if(d.k)return press(d.k);
   if(d.go)return go(d.go);if(d.start)return start();if(d.again)return start(G.keys);
-  if(d.review)return start(view==='end'?[...new Set(G.miss)]:weak());if(d.next)return next();
+  if(d.review)return start(view==='end'?[...new Set(G.miss)]:weak());if(d.next){back=performance.now();return next()}if(d.pause)return pause();if(d.resume)return resume();
   if(d.load){const [o,a,z]=C.split('|');s.ops=[...o];s.r1=a.split('-').map(Number);s.r2=z.split('-').map(Number);save();return start()}if(d.quit)return go('end');
   if(d.show){b.querySelector('b').textContent=d.show;return}
   if(d.train){s.ops=[d.train];if(d.train==='x'){s.r1=[2,10];s.r2=[L.n,L.n]}save();return start()}
@@ -353,7 +358,7 @@ document.addEventListener('keydown',ev=>{if(view!=='play'||ev.target.id==='kb')r
 // Le chronomètre s'arrête pendant les corrections et quand l'appli est cachée
 // On mesure la durée réelle écoulée : un minuteur ralenti par le téléphone ne fait rien perdre
 function clock(){const now=performance.now(),dt=now-tick;tick=now;
-  if(view!=='play'||G.st==='bad'||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')}
+  if(view!=='play'||G.st||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')}
 setInterval(clock,200);
 // Appli fermée en pleine partie : le score mis de côté ici rejoint l'historique à la prochaine ouverture
 const ASIDE=KEY+'-partie';
