@@ -42,6 +42,14 @@ input{width:76px;height:46px;font-size:18px;font-weight:600;border:2px solid var
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pad button{min-height:clamp(48px,8.5vh,66px);font-size:25px;padding:0}
 .pad button:last-child{grid-column:2}
+.pad{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.pad button{position:relative;touch-action:none}.pad button::after{content:'';position:absolute;inset:-6px}
+.pad button:active{transform:none}.pad button.dn{background:var(--line)}
+.prev{height:28px;margin:0;color:var(--good);font-weight:600}
+.box{position:relative;width:200px;margin:12px auto 0}.box .a{margin:0}
+#kb{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.hint{visibility:hidden;margin:8px 0 0}#kb:not(:focus)~.hint{visibility:visible}.box:focus-within .a{border-color:var(--go)}
+.play.phone .ask{flex:none;padding-top:20px}
 .live{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
 .rng{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}.rng b{font-weight:600;line-height:1.25}.rng input,.len input{width:100%;height:54px;font-size:20px}
 .len{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px;align-items:end}.len button{min-height:54px;padding:6px 4px;font-size:15px}.len label{font-size:14px}
@@ -89,7 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
 const $=s=>document.querySelector(s), main=$('#main'), KEY='reglettes1';
 const COL=['','#f4f1ee','#d3282f','#8bcf4d','#8a3fb0','#ffd21f','#19693b','#2b2a33','#8a4f2a','#1f5fd0','#f07d1a'];
 const INK=n=>[1,3,5,10].includes(n)?'#25131c':'#fff';
-const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
+const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,kb:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
 // Relit une sauvegarde, y compris celles d'avant « premier / second nombre »
 const norm=o=>{const p={...fresh(),...o},s={...fresh().set,...o.set};if(o.set&&!o.set.r1){const t=s.tabs||[];if(s.mul)s.r1=s.mul;if(t.length)s.r2=[Math.min(...t),Math.max(...t)]}delete s.tabs;delete s.mul;delete s.add;p.set=s;return p};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -98,7 +106,9 @@ let P=fresh(), view='home', G=null, L={op:'x',n:7,hide:false}, sure=false, C='',
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.f)P=norm(s)}catch{}
 
 // Sauvegarde : dans le téléphone, et dans le compte quand la page est ouverte sur claude.ai
-function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch{} dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}
+let ls=0;
+function write(){clearTimeout(ls);ls=0;try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}}
+function save(){if(!ls)ls=setTimeout(write,400);dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}
 async function push(){if(!doc||busy||!dirty)return;busy=true;dirty=false;
   try{await doc.set(JSON.parse(JSON.stringify(P)))}catch{dirty=true}
   busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(push,8000)}}
@@ -217,6 +227,7 @@ return `<section><h1>S’entraîner</h1>
 <button class="sw" role="switch" data-both="1" aria-checked="${s.both}"><span>Les deux sens<small>${s.both?'4 × 7, puis 7 × 4':'Toujours premier × second'}</small></span><i></i></button>
 <button class="sw" role="switch" data-cnt="1" aria-checked="${s.cnt}" style="margin-top:8px"><span>Compter les fautes<small>${s.cnt?'Réponse montrée après deux fautes':'Tu réessaies jusqu’à la bonne réponse'}</small></span><i></i></button>
 <button class="sw" role="switch" data-slow="1" aria-checked="${s.slow}" style="margin-top:8px"><span>Insister sur mes calculs lents<small id="si">${slowInfo()}</small></span><i></i></button>
+<button class="sw" role="switch" data-kb="1" aria-checked="${s.kb}" style="margin-top:8px"><span>Clavier du téléphone<small>${s.kb?'À la place des touches de l’appli':'Touches de l’appli'}</small></span><i></i></button>
 <h2>Durée</h2><div class="len">${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chrono',s.mode==='t')}<div><label for="len">${s.mode==='q'?'Questions':'Minutes'}</label><input id="len" type="number" inputmode="numeric" min="1" value="${s.mode==='q'?s.q:s.t}"></div></div>
 <button class="go" data-start="1" ${no?'disabled':''}>${no?'Choisis une opération':'Commencer'}</button></section>`},
 learn(){const x=L.op==='x';return `<section><h1>Apprendre</h1><div class="half" style="margin:14px 0">${chip('lop','x','× Multiplications',x)}${chip('lop','+','+ Additions',!x)}</div>`+(x?
@@ -241,11 +252,11 @@ return `<section><h1>${P.n?`${known} multiplication${known>1?'s':''} sue${known>
 ${w.length?`<h2>À revoir</h2><p>${w.slice(0,12).map(k=>{const q=parse(k);return `${q.a} ${sign(q.o)} ${q.b} = ${res(q)}`}).join(' ; ')}${w.length>12?` ; et ${w.length-12} autres`:''}</p><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
 ${P.n?`<p style="margin-top:28px"><button data-reset="1">${sure?'Oui, tout effacer':'Effacer mes progrès'}</button> ${sure?'<button data-keep="1">Annuler</button>':''}</p>`:''}</section>`},
 play(){const q=G.q,fixing=G.st==='bad';
-return `<section class="play"><div class="top"><button data-quit="1">Arrêter</button><div class="bar"><i id="fill"></i></div><b id="left"></b></div>
+return `<section class="play ${P.set.kb?'phone':''}"><div class="top"><button data-quit="1">Arrêter</button><div class="bar"><i id="fill"></i></div><b id="left"></b></div>
 <div class="live"><span>Temps <span id="time"></span></span><span class="bad" ${G.cnt?'':'hidden'}>Fautes : <span id="err"></span></span></div>
 <div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Tu as tapé ${typed(G.w)}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
-`<div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="a ${G.st}" id="ans">${G.in}</div>`}</div>
-${fixing?'<button class="go" data-next="1">J’ai compris</button>':`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>`}</section>`},
+`<p class="prev" id="prev">${G.last||''}</p><div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="box"><div class="a" id="ans">${G.in}</div>${P.set.kb?'<input id="kb" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta réponse"><p class="hint soft">Touche la case pour ouvrir le clavier</p>':''}</div>`}</div>
+${fixing?'<button class="go" data-next="1">J’ai compris</button>':P.set.kb?'':`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>`}</section>`},
 end(){const m=[...new Set(G.miss)],sl=slow(),by=[...G.log].sort((a,b)=>a.ms-b.ms),best=by[0],worst=by[by.length-1],pc=G.n?Math.round(G.ok/G.n*100):0;
 return `<section><h1>${!G.n?'Partie arrêtée':!G.cnt?'Partie terminée':!G.err?'Sans faute !':pc>=80?'Très bien !':'Continue, ça rentre'}</h1>
 <div class="figs two"><div><b>${clockTxt(G.ms)}</b>temps total</div><div><b>${G.n&&G.ms?(G.n/G.ms*60000).toFixed(1).replace('.',','):'–'}</b>réponses par minute</div>
@@ -266,12 +277,16 @@ function meter(){const t=G.mode==='t',lim=G.t*60000;
 function go(v){
   if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,{k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms,...(G.cnt?{}:{nc:1}),...(G.slow?{sl:1}:{})}].slice(-500);C=G.k;at=-1;save()}
   if(v==='scores'&&view!=='end'){C=exo(P.set);at=-1}
+  if(view==='play'&&v==='end')moved=performance.now();
   view=v;sure=false;draw(true)}
 function start(keys=[]){const s=P.set;G={keys,cnt:s.cnt,slow:s.slow&&!keys.length,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
-  G.q=turn(pick());tick=Date.now();shown();go('play')}
+  G.q=turn(pick());tick=Date.now();shown();go('play');$('#kb')?.focus()}
 function next(){if(!G||view!=='play')return;clock();if(view!=='play')return;
   if(G.mode==='t'?G.ms>=G.t*60000:G.n>=G.goal){go('end');return}
-  G.prev=key(G.q);G.q=turn(pick());G.in='';G.st='';G.bad=0;G.w=[];draw();shown()}
+  G.prev=key(G.q);G.q=turn(pick());G.in='';G.st='';G.bad=0;G.w=[];
+  const q=$('.q');if(q){q.textContent=`${G.q.a} ${sign(G.q.o)} ${G.q.b}`;$('#ans').textContent='';$('#ans').className='a';$('#prev').textContent=G.last;meter()}
+  else{draw();$('#kb')?.focus()}
+  shown()}
 // Temps de réponse en millisecondes : de l'affichage du calcul au dernier chiffre, sans le temps où l'appli est cachée
 let t0=0,hid=0;
 function shown(){t0=performance.now();hid=document.hidden?t0:0}
@@ -288,7 +303,8 @@ function done(st){const ms=Math.round(performance.now()-t0),k=key(G.q),f=P.f[k]|
   else if(!G.bad){G.ok++;P.ok++;f.s++}else{f.s=0;f.w=1;G.again.push({at:G.n+2,q:G.q})}
   if(G.q.o==='+'){if(f.w&&f.s<3)P.f[k]=f;else delete P.f[k]}else P.f[k]=f;
   if(P.last!==day()){P.days=P.last===day(-1)?P.days+1:1;P.last=day()}
-  save();G.st=st;draw();if(st==='ok')setTimeout(next,250)}
+  save();
+  if(st==='ok'){G.last=`${G.q.a} ${sign(G.q.o)} ${G.q.b} = ${res(G.q)}`;next()}else{G.last='';G.st=st;moved=performance.now();draw()}}
 // Chaque chiffre est jugé dès qu'il est tapé : pas de validation
 let red=0;
 function press(k){if(view!=='play'||G.st)return;
@@ -300,7 +316,14 @@ function press(k){if(view!=='play'||G.st)return;
   el.textContent=G.in+k;el.className='a no';meter();
   red=setTimeout(()=>{const e=$('#ans');if(e&&!G.st){e.textContent=G.in;e.className='a'}},450)}
 const tgl=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
+// Les touches réagissent dès que le doigt se pose. Le relâchement, ou une frappe en trop, ne doit pas activer un bouton apparu dessous
+let onKey=false, moved=-1e9;
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest?.('[data-k]');onKey=!!b;if(!b||ev.button>0)return;
+  ev.preventDefault();b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90);press(b.dataset.k)});
+// Clavier du téléphone : chaque chiffre reçu est jugé tout de suite, le champ reste vide
+document.addEventListener('input',ev=>{if(ev.target.id!=='kb')return;const v=ev.target.value;ev.target.value='';for(const c of v)if(/\d/.test(c))press(c)});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,s=P.set;
+  if(ev.detail&&(onKey||performance.now()-moved<350))return;
   if(d.k)return press(d.k);
   if(d.go)return go(d.go);if(d.start)return start();if(d.again)return start(G.keys);
   if(d.review)return start(view==='end'?[...new Set(G.miss)]:weak());if(d.next)return next();
@@ -310,7 +333,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.lop)L.op=d.lop;else if(d.ln)L.n=+d.ln;else if(d.hide)L.hide=!L.hide;
   else if(d.reset){if(sure){P={...fresh(),e:P.e+1,set:s};save();sure=false}else sure=true}
   else if(d.keep)sure=false;
-  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;save()}
+  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;if(d.kb)s.kb=!s.kb;save()}
   const sel=Object.entries(d)[0];draw();
   main.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true})});
 document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo'){C=e.value;at=-1;draw();return $('#exo').focus()}
@@ -319,15 +342,15 @@ document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo
   const m=/^(r[12])([01])$/.exec(e.id);if(!m)return;
   const r=s[m[1]],i=+m[2],v=lim(e.value,999);r[i]=v;if(r[0]>r[1])r[1-i]=v;
   $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];$('#si').textContent=slowInfo();save()});
-document.addEventListener('keydown',ev=>{if(view!=='play')return;
+document.addEventListener('keydown',ev=>{if(view!=='play'||ev.target.id==='kb')return;
   if(/^\d$/.test(ev.key))press(ev.key);
   else if(ev.key==='Enter'&&!ev.target.closest('button')&&G.st==='bad')next()});
 // Le chronomètre s'arrête pendant les corrections et quand l'appli est cachée
 function clock(){const now=Date.now(),dt=Math.min(now-tick,500);tick=now;
   if(view!=='play'||G.st==='bad'||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')}
 setInterval(clock,200);
-addEventListener('pagehide',push);
-const boot=d=>{if(d&&d.view&&(!d.G||d.G.cnt!==undefined)){view=d.view;G=d.G;L=d.L||L}draw();shown();if(view==='play'&&G.st==='ok')setTimeout(next,450)};
+const flush=()=>{if(ls)write();push()};addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+const boot=d=>{if(d&&d.view&&(!d.G||d.G.cnt!==undefined)){view=d.view;G=d.G;L=d.L||L}draw();shown()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,G,L}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(window.claude?.use)sync();
