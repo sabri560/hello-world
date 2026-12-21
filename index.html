@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
 const $=s=>document.querySelector(s), main=$('#main'), KEY='reglettes1';
 const COL=['','#f4f1ee','#d3282f','#8bcf4d','#8a3fb0','#ffd21f','#19693b','#2b2a33','#8a4f2a','#1f5fd0','#f07d1a'];
 const INK=n=>[1,3,5,10].includes(n)?'#25131c':'#fff';
-const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],set:{both:true,cnt:true,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
+const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
 // Relit une sauvegarde, y compris celles d'avant « premier / second nombre »
 const norm=o=>{const p={...fresh(),...o},s={...fresh().set,...o.set};if(o.set&&!o.set.r1){const t=s.tabs||[];if(s.mul)s.r1=s.mul;if(t.length)s.r2=[Math.min(...t),Math.max(...t)]}delete s.tabs;delete s.mul;delete s.add;p.set=s;return p};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -117,21 +117,34 @@ const res=q=>q.o==='x'?q.a*q.b:q.a+q.b, sign=o=>o==='x'?'×':'+';
 const key=q=>q.o+Math.min(q.a,q.b)+','+Math.max(q.a,q.b);
 const parse=k=>{const [a,b]=k.slice(1).split(',').map(Number);return{o:k[0],a,b}};
 const weak=()=>Object.keys(P.f).filter(k=>P.f[k].w&&P.f[k].s<3);
+// Entraînement ciblé : P.t garde les 5 derniers temps de chaque calcul, on compare leur médiane
+const mid=l=>{const a=[...l].sort((x,y)=>x-y),i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
+function keep(k,ms){const l=[...(P.t[k]||[]),ms].slice(-5);delete P.t[k];P.t[k]=l;
+  const ks=Object.keys(P.t);if(ks.length>600)delete P.t[ks[0]]}
+const inR=(q,s=P.set)=>{const is=(n,g)=>n>=g[0]&&n<=g[1];return is(q.a,s.r1)&&is(q.b,s.r2)?q:is(q.b,s.r1)&&is(q.a,s.r2)?{o:q.o,a:q.b,b:q.a}:null};
+const timed=o=>Object.keys(P.t).filter(k=>k[0]===o).map(k=>({k,q:inR(parse(k)),m:mid(P.t[k])})).filter(e=>e.q);
+// Deux fois plus lent que d'habitude = quatre fois plus souvent (entre 0,25 et 9)
+const heavy=(m,ref)=>Math.min(9,Math.max(.25,(m/ref)**2));
+const draws=(l,w)=>{let sum=0;const c=l.map(e=>sum+=w(e)),x=Math.random()*sum;return l[c.findIndex(v=>v>x)]};
+function slowInfo(){const s=P.set;if(!s.slow)return'Pose plus souvent tes calculs lents';
+  const l=s.ops.flatMap(timed).sort((a,b)=>b.m-a.m);
+  return l.length<3?'Fais d’abord une partie avec ces nombres':'En priorité\u00a0: '+l.slice(0,3).map(e=>`${e.q.a} ${sign(e.q.o)} ${e.q.b}`.replace(/ /g,'\u00a0')).join(', ')}
 // Alterne le sens : 4 × 7 puis 7 × 4 pour un même calcul, et un sens sur deux d'une question à l'autre
 function turn(q){if(!P.set.both)return q;const k=key(q),last=G.or[k];
   if(last?last===q.a:G.alt)q={o:q.o,a:q.b,b:q.a};
   G.alt=!G.alt;G.or[k]=q.a;return q}
 function pick(){
   if(G.again.length&&G.again[0].at<=G.n)return G.again.shift().q;
-  if(G.keys.length){const c=G.keys.filter(k=>k!==G.prev),l=c.length?c:G.keys;const q=parse(l[rnd(0,l.length-1)]),{r1,r2}=P.set,is=(n,g)=>n>=g[0]&&n<=g[1];
-    return !(is(q.a,r1)&&is(q.b,r2))&&is(q.b,r1)&&is(q.a,r2)?{o:q.o,a:q.b,b:q.a}:q}
+  if(G.keys.length){const c=G.keys.filter(k=>k!==G.prev),l=c.length?c:G.keys;const q=parse(l[rnd(0,l.length-1)]);return inR(q)||q}
   const s=P.set,o=s.ops[rnd(0,s.ops.length-1)],[a0,a1]=s.r1,[b0,b1]=s.r2;let q;
+  const T=G.slow?timed(o):[],ref=T.length>2?mid(T.map(e=>e.m)):0;
   if((a1-a0+1)*(b1-b0+1)<=2500){
     const pool=[],seen=new Set();let sum=0;
-    for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const c={o,a,b},k=key(c);if(k===G.prev||(s.both&&seen.has(k)))continue;seen.add(k);const f=P.f[k];sum+=!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
+    for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const c={o,a,b},k=key(c);if(k===G.prev||(s.both&&seen.has(k)))continue;seen.add(k);const f=P.f[k];sum+=ref?(P.t[k]?heavy(mid(P.t[k]),ref):2)*(f&&f.w&&f.s<3?1.5:1):!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
     if(!pool.length)return{o,a:a0,b:b0};
     const r=Math.random()*sum;return pool.find(p=>p[0]>r)[1];
   }
+  const c=T.filter(e=>e.k!==G.prev);if(ref&&c.length&&Math.random()<.5)return draws(c,e=>heavy(e.m,ref)).q;
   for(let i=0;i<9;i++){q={o,a:rnd(a0,a1),b:rnd(b0,b1)};if(key(q)!==G.prev)break}
   return q;
 }
@@ -182,7 +195,7 @@ function plot(id,val,top,unit){const svg=$('#'+id);if(!svg)return;const g=games(
   svg.onpointerdown=svg.onpointermove=ev=>{const x=ev.clientX-svg.getBoundingClientRect().left;let i=0;g.forEach((_,j)=>{if(Math.abs(X(j)-x)<Math.abs(X(i)-x))i=j});if(i!==at){at=i;charts()}};}
 function charts(){const g=games();if(view!=='scores'||!g.length)return;
   plot('c1',rate,0,'');plot('c2',pct,100,' %');const q=g[at<0||at>=g.length?g.length-1:at];
-  $('#pick').textContent=`Partie du ${dm(q.d)} : ${q.nc?`${q.n} calculs, fautes non comptées`:`${q.ok}/${q.n} sans faute, ${q.e} faute${q.e>1?'s':''}`}, en ${clockTxt(q.ms)}`}
+  $('#pick').textContent=`Partie du ${dm(q.d)} : ${q.nc?`${q.n} calculs, fautes non comptées`:`${q.ok}/${q.n} sans faute, ${q.e} faute${q.e>1?'s':''}`}, en ${clockTxt(q.ms)}${q.sl?', calculs lents en priorité':''}`}
 addEventListener('resize',charts);
 
 const V={
@@ -203,6 +216,7 @@ return `<section><h1>S’entraîner</h1>
 <h2>Nombres</h2>${range('r1','Premier nombre',s.r1)}${range('r2','Second nombre',s.r2)}
 <button class="sw" role="switch" data-both="1" aria-checked="${s.both}"><span>Les deux sens<small>${s.both?'4 × 7, puis 7 × 4':'Toujours premier × second'}</small></span><i></i></button>
 <button class="sw" role="switch" data-cnt="1" aria-checked="${s.cnt}" style="margin-top:8px"><span>Compter les fautes<small>${s.cnt?'Réponse montrée après deux fautes':'Tu réessaies jusqu’à la bonne réponse'}</small></span><i></i></button>
+<button class="sw" role="switch" data-slow="1" aria-checked="${s.slow}" style="margin-top:8px"><span>Insister sur mes calculs lents<small id="si">${slowInfo()}</small></span><i></i></button>
 <h2>Durée</h2><div class="len">${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chrono',s.mode==='t')}<div><label for="len">${s.mode==='q'?'Questions':'Minutes'}</label><input id="len" type="number" inputmode="numeric" min="1" value="${s.mode==='q'?s.q:s.t}"></div></div>
 <button class="go" data-start="1" ${no?'disabled':''}>${no?'Choisis une opération':'Commencer'}</button></section>`},
 learn(){const x=L.op==='x';return `<section><h1>Apprendre</h1><div class="half" style="margin:14px 0">${chip('lop','x','× Multiplications',x)}${chip('lop','+','+ Additions',!x)}</div>`+(x?
@@ -250,10 +264,10 @@ function meter(){const t=G.mode==='t',lim=G.t*60000;
   $('#left').textContent=t?G.n:Math.min(G.n+1,G.goal)+'/'+G.goal;
   $('#time').textContent=clockTxt(t?Math.max(0,lim-G.ms+999):G.ms);$('#err').textContent=G.err}
 function go(v){
-  if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,{k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms,...(G.cnt?{}:{nc:1})}].slice(-500);C=G.k;at=-1;save()}
+  if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,{k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms,...(G.cnt?{}:{nc:1}),...(G.slow?{sl:1}:{})}].slice(-500);C=G.k;at=-1;save()}
   if(v==='scores'&&view!=='end'){C=exo(P.set);at=-1}
   view=v;sure=false;draw(true)}
-function start(keys=[]){const s=P.set;G={keys,cnt:s.cnt,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
+function start(keys=[]){const s=P.set;G={keys,cnt:s.cnt,slow:s.slow&&!keys.length,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
   G.q=turn(pick());tick=Date.now();shown();go('play')}
 function next(){if(!G||view!=='play')return;clock();if(view!=='play')return;
   if(G.mode==='t'?G.ms>=G.t*60000:G.n>=G.goal){go('end');return}
@@ -269,7 +283,7 @@ function slow(){const m={};for(const x of G.log){const k=key(x.q),e=m[k]??={q:x.
 function slowRows(l,max){return `<div class="slow">${l.map(e=>`<b>${e.q.a} ${sign(e.q.o)} ${e.q.b}</b><i style="width:${e.avg/max*100}%"></i><span>${msTxt(e.avg)}<small>${e.n} fois${e.w?`, ${e.w} faute${e.w>1?'s':''}`:''}</small></span>`).join('')}</div>`}
 // Un calcul terminé : trouvé, ou montré après deux fautes
 function done(st){const ms=Math.round(performance.now()-t0),k=key(G.q),f=P.f[k]||{s:0,w:0};clock();if(view!=='play')return;
-  G.n++;P.n++;G.log.push({q:G.q,ms,w:G.w});
+  G.n++;P.n++;if(st==='ok')keep(k,ms);G.log.push({q:G.q,ms,w:G.w});
   if(!G.cnt){P.nf++;if(!G.bad)f.s++}
   else if(!G.bad){G.ok++;P.ok++;f.s++}else{f.s=0;f.w=1;G.again.push({at:G.n+2,q:G.q})}
   if(G.q.o==='+'){if(f.w&&f.s<3)P.f[k]=f;else delete P.f[k]}else P.f[k]=f;
@@ -296,7 +310,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.lop)L.op=d.lop;else if(d.ln)L.n=+d.ln;else if(d.hide)L.hide=!L.hide;
   else if(d.reset){if(sure){P={...fresh(),e:P.e+1,set:s};save();sure=false}else sure=true}
   else if(d.keep)sure=false;
-  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;save()}
+  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;save()}
   const sel=Object.entries(d)[0];draw();
   main.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true})});
 document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo'){C=e.value;at=-1;draw();return $('#exo').focus()}
@@ -304,7 +318,7 @@ document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo
   if(e.id==='len'){const k=s.mode;s[k]=lim(e.value,k==='q'?500:60);e.value=s[k];return save()}
   const m=/^(r[12])([01])$/.exec(e.id);if(!m)return;
   const r=s[m[1]],i=+m[2],v=lim(e.value,999);r[i]=v;if(r[0]>r[1])r[1-i]=v;
-  $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];save()});
+  $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];$('#si').textContent=slowInfo();save()});
 document.addEventListener('keydown',ev=>{if(view!=='play')return;
   if(/^\d$/.test(ev.key))press(ev.key);
   else if(ev.key==='Enter'&&!ev.target.closest('button')&&G.st==='bad')next()});
