@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Maths en réglettes</title>
-<meta name="claude:search" content="Application de calcul mental en français pour téléphone, limitée aux multiplications et aux additions. On règle le premier et le second nombre, on répond chiffre par chiffre sur un pavé numérique sans valider, et les fautes, le temps total et les réponses par minute sont comptés. Des graphiques montrent les scores de chaque exercice, partie après partie. Comprend des leçons, un mode chronométré et une grille des tables apprises. Mental math trainer, times tables, flashcards, Cuisenaire rods.">
+<meta name="claude:search" content="Application de calcul mental en français pour téléphone, limitée aux multiplications et aux additions. On règle le premier et le second nombre, on répond chiffre par chiffre sur un pavé numérique sans valider, et les fautes, le temps total et le temps de chaque calcul sont comptés. Des graphiques montrent les scores de chaque exercice, partie après partie. Comprend des leçons, un mode chronométré et une grille des tables apprises. Mental math trainer, times tables, flashcards, Cuisenaire rods.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
 <style>
@@ -70,6 +70,10 @@ select{font:inherit;font-weight:600;color:inherit;width:100%;height:50px;border:
 .chart{background:var(--card);border-radius:16px;padding:14px 12px 8px;margin-top:12px}.chart h2{margin:0;font-size:17px}
 .chart svg{display:block;width:100%;height:170px;font-size:13px}.chart text{fill:var(--soft)}.chart .v{fill:var(--ink);font-weight:600}
 .pick{min-height:48px;margin:12px 0 0}
+.slow{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:14px}
+.slow b{white-space:nowrap}.slow span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.slow small{display:block;font-size:13px;color:var(--soft)}
+.slow i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--dot);min-width:3px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}th{border:0;font-weight:600;font-size:13px}th:first-child,td:first-child{text-align:left}
 [hidden]{display:none!important}
 </style></head><body>
@@ -224,16 +228,17 @@ ${P.n?`<p style="margin-top:28px"><button data-reset="1">${sure?'Oui, tout effac
 play(){const q=G.q,fixing=G.st==='bad';
 return `<section class="play"><div class="top"><button data-quit="1">Arrêter</button><div class="bar"><i id="fill"></i></div><b id="left"></b></div>
 <div class="live"><span>Temps <span id="time"></span></span><span class="bad">Fautes : <span id="err"></span></span></div>
-<div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Deux fautes sur ce calcul</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
+<div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Tu as tapé ${typed(G.w)}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
 `<div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="a ${G.st}" id="ans">${G.in}</div>`}</div>
 ${fixing?'<button class="go" data-next="1">J’ai compris</button>':`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>`}</section>`},
-end(){const m=[...new Set(G.miss)],pc=G.n?Math.round(G.ok/G.n*100):0;
+end(){const m=[...new Set(G.miss)],sl=slow(),by=[...G.log].sort((a,b)=>a.ms-b.ms),best=by[0],worst=by[by.length-1],pc=G.n?Math.round(G.ok/G.n*100):0;
 return `<section><h1>${!G.n?'Partie arrêtée':!G.err?'Sans faute !':pc>=80?'Très bien !':'Continue, ça rentre'}</h1>
 <div class="figs two"><div><b>${clockTxt(G.ms)}</b>temps total</div><div><b>${G.n&&G.ms?(G.n/G.ms*60000).toFixed(1).replace('.',','):'–'}</b>réponses par minute</div>
 <div><b>${G.ok}/${G.n}</b>réussies sans faute</div><div><b class="${G.err?'bad':''}">${G.err}</b>faute${G.err>1?'s':''} de frappe ou de calcul</div>
 <div><b>${pc} %</b>de réussite</div><div><b>${G.n?(G.ms/G.n/1000).toFixed(1).replace('.',',')+' s':'–'}</b>par question</div></div>
-${m.length?`<h2>À retenir</h2><div class="lesson">${m.map(k=>{const q=parse(k);return `<p><b>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</b><br>${tip(q)}</p>`}).join('')}</div><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
-<button class="go" data-again="1">Rejouer</button>${G.k&&G.n>=5?'<button data-go="scores" style="width:100%;margin-top:10px">Voir mes scores</button>':''}<button data-go="home" style="width:100%;margin-top:10px">Changer les réglages</button></section>`}};
+<button class="go" data-again="1">Rejouer</button>${G.k&&G.n>=5?'<button data-go="scores" style="width:100%;margin-top:10px">Voir mes scores</button>':''}<button data-go="home" style="width:100%;margin-top:10px">Changer les réglages</button>
+${sl.length?`<h2>Tes calculs les plus lents</h2><p class="soft">Temps moyen pour répondre. Le plus long&nbsp;: ${worst.q.a} ${sign(worst.q.o)} ${worst.q.b}, ${msTxt(worst.ms)}. Le plus court&nbsp;: ${best.q.a} ${sign(best.q.o)} ${best.q.b}, ${msTxt(best.ms)}.</p>${slowRows(sl.slice(0,8),sl[0].avg)}${sl.length>8?`<details><summary>Voir les ${sl.length-8} autres</summary>${slowRows(sl.slice(8),sl[0].avg)}</details>`:''}`:''}
+${m.length?`<h2>Tes fautes</h2><div class="lesson">${m.map(k=>{const q=parse(k),w=[...G.log.filter(x=>key(x.q)===k).flatMap(x=>x.w),...(!G.st&&key(G.q)===k?G.w:[])];return `<p><b>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</b><br><span class="bad">Tu as tapé ${typed(w)}</span><br>${tip(q)}</p>`}).join('')}</div><button class="go" data-review="1">Revoir mes erreurs</button>`:''}</section>`}};
 
 function draw(top){main.innerHTML=V[view]();if(top)main.scrollTop=0;
   $('#nav').hidden=view==='play';
@@ -247,14 +252,23 @@ function go(v){
   if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,{k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms}].slice(-500);C=G.k;at=-1;save()}
   if(v==='scores'&&view!=='end'){C=exo(P.set);at=-1}
   view=v;sure=false;draw(true)}
-function start(keys=[]){const s=P.set;G={keys,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
-  G.q=turn(pick());tick=Date.now();go('play')}
+function start(keys=[]){const s=P.set;G={keys,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
+  G.q=turn(pick());tick=Date.now();shown();go('play')}
 function next(){if(!G||view!=='play')return;clock();if(view!=='play')return;
   if(G.mode==='t'?G.ms>=G.t*60000:G.n>=G.goal){go('end');return}
-  G.prev=key(G.q);G.q=turn(pick());G.in='';G.st='';G.bad=0;draw()}
+  G.prev=key(G.q);G.q=turn(pick());G.in='';G.st='';G.bad=0;G.w=[];draw();shown()}
+// Temps de réponse en millisecondes : de l'affichage du calcul au dernier chiffre, sans le temps où l'appli est cachée
+let t0=0,hid=0;
+function shown(){t0=performance.now();hid=document.hidden?t0:0}
+document.addEventListener('visibilitychange',()=>{const n=performance.now();if(document.hidden)hid=n;else if(hid){t0+=n-hid;hid=0}});
+const msTxt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f')+'\u00a0ms';
+const typed=w=>w.length>1?`${w.slice(0,-1).join(', ')} puis ${w[w.length-1]}`:w[0];
+function slow(){const m={};for(const x of G.log){const k=key(x.q),e=m[k]??={q:x.q,n:0,ms:0,w:0};e.n++;e.ms+=x.ms;e.w+=x.w.length}
+  return Object.values(m).map(e=>({...e,avg:e.ms/e.n})).sort((a,b)=>b.avg-a.avg)}
+function slowRows(l,max){return `<div class="slow">${l.map(e=>`<b>${e.q.a} ${sign(e.q.o)} ${e.q.b}</b><i style="width:${e.avg/max*100}%"></i><span>${msTxt(e.avg)}<small>${e.n} fois${e.w?`, ${e.w} faute${e.w>1?'s':''}`:''}</small></span>`).join('')}</div>`}
 // Un calcul terminé : trouvé, ou montré après deux fautes
-function done(st){const k=key(G.q),f=P.f[k]||{s:0,w:0};clock();if(view!=='play')return;
-  G.n++;P.n++;
+function done(st){const ms=Math.round(performance.now()-t0),k=key(G.q),f=P.f[k]||{s:0,w:0};clock();if(view!=='play')return;
+  G.n++;P.n++;G.log.push({q:G.q,ms,w:G.w});
   if(!G.bad){G.ok++;P.ok++;f.s++}else{f.s=0;f.w=1;G.again.push({at:G.n+2,q:G.q})}
   if(G.q.o==='+'){if(f.w&&f.s<3)P.f[k]=f;else delete P.f[k]}else P.f[k]=f;
   if(P.last!==day()){P.days=P.last===day(-1)?P.days+1:1;P.last=day()}
@@ -264,7 +278,7 @@ let red=0;
 function press(k){if(view!=='play'||G.st)return;
   const want=String(res(G.q)),el=$('#ans');clearTimeout(red);el.className='a';
   if(want[G.in.length]===k){G.in+=k;el.textContent=G.in;if(G.in===want)done('ok');return}
-  G.err++;G.bad++;G.miss.push(key(G.q));
+  G.err++;G.bad++;G.w.push(G.in+k);G.miss.push(key(G.q));
   if(G.bad>1)return done('bad');
   el.textContent=G.in+k;el.className='a no';meter();
   red=setTimeout(()=>{const e=$('#ans');if(e&&!G.st){e.textContent=G.in;e.className='a'}},450)}
@@ -296,7 +310,7 @@ function clock(){const now=Date.now(),dt=Math.min(now-tick,500);tick=now;
   if(view!=='play'||G.st==='bad'||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')}
 setInterval(clock,200);
 addEventListener('pagehide',push);
-const boot=d=>{if(d&&d.view&&(!d.G||d.G.or)){view=d.view;G=d.G;L=d.L||L}draw();if(view==='play'&&G.st==='ok')setTimeout(next,450)};
+const boot=d=>{if(d&&d.view&&(!d.G||d.G.log)){view=d.view;G=d.G;L=d.L||L}draw();shown();if(view==='play'&&G.st==='ok')setTimeout(next,450)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,G,L}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(window.claude?.use)sync();
