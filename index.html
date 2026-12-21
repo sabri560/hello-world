@@ -97,7 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
 const $=s=>document.querySelector(s), main=$('#main'), KEY='reglettes1';
 const COL=['','#f4f1ee','#d3282f','#8bcf4d','#8a3fb0','#ffd21f','#19693b','#2b2a33','#8a4f2a','#1f5fd0','#f07d1a'];
 const INK=n=>[1,3,5,10].includes(n)?'#25131c':'#fff';
-const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,kb:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
+const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,kb:false,inf:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
 // Relit une sauvegarde, y compris celles d'avant « premier / second nombre »
 const norm=o=>{const p={...fresh(),...o},s={...fresh().set,...o.set};if(o.set&&!o.set.r1){const t=s.tabs||[];if(s.mul)s.r1=s.mul;if(t.length)s.r2=[Math.min(...t),Math.max(...t)]}delete s.tabs;delete s.mul;delete s.add;p.set=s;return p};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -228,7 +228,8 @@ return `<section><h1>S’entraîner</h1>
 <button class="sw" role="switch" data-cnt="1" aria-checked="${s.cnt}" style="margin-top:8px"><span>Compter les fautes<small>${s.cnt?'Réponse montrée après deux fautes':'Tu réessaies jusqu’à la bonne réponse'}</small></span><i></i></button>
 <button class="sw" role="switch" data-slow="1" aria-checked="${s.slow}" style="margin-top:8px"><span>Insister sur mes calculs lents<small id="si">${slowInfo()}</small></span><i></i></button>
 <button class="sw" role="switch" data-kb="1" aria-checked="${s.kb}" style="margin-top:8px"><span>Clavier du téléphone<small>${s.kb?'À la place des touches de l’appli':'Touches de l’appli'}</small></span><i></i></button>
-<h2>Durée</h2><div class="len">${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chrono',s.mode==='t')}<div><label for="len">${s.mode==='q'?'Questions':'Minutes'}</label><input id="len" type="number" inputmode="numeric" min="1" value="${s.mode==='q'?s.q:s.t}"></div></div>
+<h2>Durée</h2><button class="sw" role="switch" data-inf="1" aria-checked="${s.inf}"><span>Partie infinie<small>${s.inf?'Elle continue jusqu’à ce que tu appuies sur Stop':'S’arrête selon la durée choisie'}</small></span><i></i></button>
+<div class="len" style="margin-top:10px" ${s.inf?'hidden':''}>${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chrono',s.mode==='t')}<div><label for="len">${s.mode==='q'?'Questions':'Minutes'}</label><input id="len" type="number" inputmode="numeric" min="1" value="${s.mode==='q'?s.q:s.t}"></div></div>
 <button class="go" data-start="1" ${no?'disabled':''}>${no?'Choisis une opération':'Commencer'}</button></section>`},
 learn(){const x=L.op==='x';return `<section><h1>Apprendre</h1><div class="half" style="margin:14px 0">${chip('lop','x','× Multiplications',x)}${chip('lop','+','+ Additions',!x)}</div>`+(x?
 `${stairs(n=>n===L.n,'ln')}<h2>La table de ${L.n}</h2><p>${RULE[L.n]}</p>
@@ -252,7 +253,7 @@ return `<section><h1>${P.n?`${known} multiplication${known>1?'s':''} sue${known>
 ${w.length?`<h2>À revoir</h2><p>${w.slice(0,12).map(k=>{const q=parse(k);return `${q.a} ${sign(q.o)} ${q.b} = ${res(q)}`}).join(' ; ')}${w.length>12?` ; et ${w.length-12} autres`:''}</p><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
 ${P.n?`<p style="margin-top:28px"><button data-reset="1">${sure?'Oui, tout effacer':'Effacer mes progrès'}</button> ${sure?'<button data-keep="1">Annuler</button>':''}</p>`:''}</section>`},
 play(){const q=G.q,fixing=G.st==='bad';
-return `<section class="play ${P.set.kb?'phone':''}"><div class="top"><button data-quit="1">Arrêter</button><div class="bar"><i id="fill"></i></div><b id="left"></b></div>
+return `<section class="play ${P.set.kb?'phone':''}"><div class="top"><button data-quit="1">${G.mode==='i'?'Stop':'Arrêter'}</button><div class="bar" ${G.mode==='i'?'style="visibility:hidden"':''}><i id="fill"></i></div><b id="left"></b></div>
 <div class="live"><span>Temps <span id="time"></span></span><span class="bad" ${G.cnt?'':'hidden'}>Fautes : <span id="err"></span></span></div>
 <div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Tu as tapé ${typed(G.w)}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
 `<p class="prev" id="prev">${G.last||''}</p><div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="box"><div class="a" id="ans">${G.in}</div>${P.set.kb?'<input id="kb" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta réponse"><p class="hint soft">Touche la case pour ouvrir le clavier</p>':''}</div>`}</div>
@@ -272,17 +273,18 @@ function draw(top){main.innerHTML=V[view]();if(top)main.scrollTop=0;
   if(view==='play')meter();if(view==='scores')charts()}
 function meter(){const t=G.mode==='t',lim=G.t*60000;
   $('#fill').style.width=(t?Math.min(100,G.ms/lim*100):G.n/G.goal*100)+'%';
-  $('#left').textContent=t?G.n:Math.min(G.n+1,G.goal)+'/'+G.goal;
+  $('#left').textContent=t?G.n:G.mode==='i'?G.n+(G.n>1?' calculs':' calcul'):Math.min(G.n+1,G.goal)+'/'+G.goal;
   $('#time').textContent=clockTxt(t?Math.max(0,lim-G.ms+999):G.ms);$('#err').textContent=G.err}
+const rec=()=>({k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms,...(G.cnt?{}:{nc:1}),...(G.slow?{sl:1}:{})});
 function go(v){
-  if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,{k:G.k,d:Date.now(),n:G.n,ok:G.ok,e:G.err,ms:G.ms,...(G.cnt?{}:{nc:1}),...(G.slow?{sl:1}:{})}].slice(-500);C=G.k;at=-1;save()}
+  if(v==='end'&&view==='play'&&G.k&&G.n>=5){P.h=[...P.h,rec()].slice(-500);C=G.k;at=-1;save()}
   if(v==='scores'&&view!=='end'){C=exo(P.set);at=-1}
   if(view==='play'&&v==='end')moved=performance.now();
   view=v;sure=false;draw(true)}
-function start(keys=[]){const s=P.set;G={keys,cnt:s.cnt,slow:s.slow&&!keys.length,k:keys.length?'':exo(s),mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
+function start(keys=[]){const s=P.set;G={keys,cnt:s.cnt,slow:s.slow&&!keys.length,k:keys.length?'':exo(s),mode:keys.length?'q':s.inf?'i':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,err:0,bad:0,ms:0,again:[],miss:[],log:[],w:[],or:{},alt:false,prev:'',in:'',st:'',q:null};
   G.q=turn(pick());tick=performance.now();shown();go('play');$('#kb')?.focus()}
 function next(){if(!G||view!=='play')return;clock();if(view!=='play')return;
-  if(G.mode==='t'?G.ms>=G.t*60000:G.n>=G.goal){go('end');return}
+  if(G.mode==='t'?G.ms>=G.t*60000:G.mode==='q'&&G.n>=G.goal){go('end');return}
   G.prev=key(G.q);G.q=turn(pick());G.in='';G.st='';G.bad=0;G.w=[];
   const q=$('.q');if(q){q.textContent=`${G.q.a} ${sign(G.q.o)} ${G.q.b}`;$('#ans').textContent='';$('#ans').className='a';$('#prev').textContent=G.last;meter()}
   else{draw();$('#kb')?.focus()}
@@ -333,7 +335,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.lop)L.op=d.lop;else if(d.ln)L.n=+d.ln;else if(d.hide)L.hide=!L.hide;
   else if(d.reset){if(sure){P={...fresh(),e:P.e+1,set:s};save();sure=false}else sure=true}
   else if(d.keep)sure=false;
-  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;if(d.kb)s.kb=!s.kb;save()}
+  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;if(d.kb)s.kb=!s.kb;if(d.inf)s.inf=!s.inf;save()}
   const sel=Object.entries(d)[0];draw();
   main.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true})});
 document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo'){C=e.value;at=-1;draw();return $('#exo').focus()}
@@ -350,8 +352,13 @@ document.addEventListener('keydown',ev=>{if(view!=='play'||ev.target.id==='kb')r
 function clock(){const now=performance.now(),dt=now-tick;tick=now;
   if(view!=='play'||G.st==='bad'||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')}
 setInterval(clock,200);
+// Appli fermée en pleine partie : le score mis de côté ici rejoint l'historique à la prochaine ouverture
+const ASIDE=KEY+'-partie';
+const aside=()=>{try{if(document.hidden&&view==='play'&&G.k&&G.n>=5)localStorage.setItem(ASIDE,JSON.stringify(rec()));else localStorage.removeItem(ASIDE)}catch{}};
+document.addEventListener('visibilitychange',aside);
 const flush=()=>{if(ls)write();push()};addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
-const boot=d=>{if(d&&d.view&&(!d.G||d.G.cnt!==undefined)){view=d.view;G=d.G;L=d.L||L}draw();shown()};
+const boot=d=>{try{const g=JSON.parse(localStorage.getItem(ASIDE));localStorage.removeItem(ASIDE);if(g&&g.k&&d?.view!=='play'){P.h=[...P.h,g].slice(-500);save()}}catch{}
+  if(d&&d.view&&(!d.G||d.G.cnt!==undefined)){view=d.view;G=d.G;L=d.L||L}draw();shown()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,G,L}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(window.claude?.use)sync();
