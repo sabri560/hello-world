@@ -50,6 +50,10 @@ input{width:76px;height:46px;font-size:18px;font-weight:600;border:2px solid var
 #kb{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 .hint{visibility:hidden;margin:8px 0 0}#kb:not(:focus)~.hint{visibility:visible}.box:focus-within .a{border-color:var(--go)}
 .play.phone .ask{flex:none;padding-top:20px}
+.opt{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:0 14px}
+.opt summary{min-height:56px;gap:12px;list-style:none}.opt summary::-webkit-details-marker{display:none}.opt summary span{flex:1}.opt summary small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.opt summary::after{content:'';width:10px;height:10px;border:solid var(--soft);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 6px 6px 0}.opt[open] summary::after{transform:rotate(225deg);margin:6px 6px 0 0}
+.opt .sw{border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 0;margin:0!important}
 .live{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
 .rng{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}.rng b{font-weight:600;line-height:1.25}.rng input,.len input{width:100%;height:54px;font-size:20px}
 .len{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px;align-items:end}.len button{min-height:54px;padding:6px 4px;font-size:15px}.len label{font-size:14px}
@@ -97,12 +101,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
 const $=s=>document.querySelector(s), main=$('#main'), KEY='reglettes1';
 const COL=['','#f4f1ee','#d3282f','#8bcf4d','#8a3fb0','#ffd21f','#19693b','#2b2a33','#8a4f2a','#1f5fd0','#f07d1a'];
 const INK=n=>[1,3,5,10].includes(n)?'#25131c':'#fff';
-const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,kb:false,inf:false,ops:['x'],r1:[2,9],r2:[7,7],mode:'q',q:20,t:2}});
+const fresh=()=>({e:0,n:0,nf:0,ok:0,days:0,last:'',f:{},h:[],t:{},set:{both:true,cnt:true,slow:false,kb:false,inf:false,ops:['x'],r1:[2,9],r2:[7,7],sets:[{a:[2,9],b:[7,7]}],cur:0,mode:'q',q:20,t:2}});
 // Relit une sauvegarde, y compris celles d'avant « premier / second nombre »
-const norm=o=>{const p={...fresh(),...o},s={...fresh().set,...o.set};if(o.set&&!o.set.r1){const t=s.tabs||[];if(s.mul)s.r1=s.mul;if(t.length)s.r2=[Math.min(...t),Math.max(...t)]}delete s.tabs;delete s.mul;delete s.add;p.set=s;return p};
+const norm=o=>{const p={...fresh(),...o},s={...fresh().set,...o.set};if(o.set&&!o.set.r1){const t=s.tabs||[];if(s.mul)s.r1=s.mul;if(t.length)s.r2=[Math.min(...t),Math.max(...t)]}if(o.set&&!o.set.sets){s.sets=[{a:s.r1,b:s.r2}];s.cur=0}delete s.tabs;delete s.mul;delete s.add;p.set=s;return p};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const day=(d=0)=>{const t=new Date();t.setDate(t.getDate()+d);return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
-let P=fresh(), view='home', G=null, L={op:'x',n:7,hide:false}, sure=false, C='', at=-1, doc=null, busy=false, dirty=false, timer=0, tick=performance.now();
+let P=fresh(), view='home', G=null, L={op:'x',n:7,hide:false}, sure=false, optOpen=false, C='', at=-1, doc=null, busy=false, dirty=false, timer=0, tick=performance.now();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.f)P=norm(s)}catch{}
 
 // Sauvegarde : dans le téléphone, et dans le compte quand la page est ouverte sur claude.ai
@@ -134,7 +138,8 @@ const mid=l=>{const a=[...l].sort((x,y)=>x-y),i=a.length>>1;return a.length%2?a[
 const usual=l=>{const lim=2.5*(l.length===2?Math.min(...l):mid(l)),ok=l.filter(x=>x<=lim);return{m:ok.reduce((a,x)=>a+x,0)/ok.length,out:l.length-ok.length}};
 function keep(k,ms){const l=[...(P.t[k]||[]),ms].slice(-5);delete P.t[k];P.t[k]=l;
   const ks=Object.keys(P.t);if(ks.length>600)delete P.t[ks[0]]}
-const inR=(q,s=P.set)=>{const is=(n,g)=>n>=g[0]&&n<=g[1];return is(q.a,s.r1)&&is(q.b,s.r2)?q:is(q.b,s.r1)&&is(q.a,s.r2)?{o:q.o,a:q.b,b:q.a}:null};
+const inR=q=>{const is=(n,g)=>n>=g[0]&&n<=g[1],l=P.set.sets;return l.some(s=>is(q.a,s.a)&&is(q.b,s.b))?q:l.some(s=>is(q.b,s.a)&&is(q.a,s.b))?{o:q.o,a:q.b,b:q.a}:null};
+const setOnly=(a,b)=>{const s=P.set;s.r1=a;s.r2=b;s.sets=[{a,b}];s.cur=0};
 const timed=o=>Object.keys(P.t).filter(k=>k[0]===o).map(k=>({k,q:inR(parse(k)),m:usual(P.t[k]).m})).filter(e=>e.q);
 // Deux fois plus lent que d'habitude = quatre fois plus souvent (entre 0,25 et 9)
 const heavy=(m,ref)=>Math.min(9,Math.max(.25,(m/ref)**2));
@@ -149,19 +154,24 @@ function turn(q){if(!P.set.both)return q;const k=key(q),last=G.or[k];
 function pick(){
   if(G.again.length&&G.again[0].at<=G.n)return G.again.shift().q;
   if(G.keys.length){const c=G.keys.filter(k=>k!==G.prev),l=c.length?c:G.keys;const q=parse(l[rnd(0,l.length-1)]);return inR(q)||q}
-  const s=P.set,o=s.ops[rnd(0,s.ops.length-1)],[a0,a1]=s.r1,[b0,b1]=s.r2;let q;
+  const s=P.set,o=s.ops[rnd(0,s.ops.length-1)],size=g=>(g.a[1]-g.a[0]+1)*(g.b[1]-g.b[0]+1);
   const T=G.slow?timed(o):[],ref=T.length>2?mid(T.map(e=>e.m)):0;
-  if((a1-a0+1)*(b1-b0+1)<=2500){
+  // Petits exercices : tous mélangés, chaque calcul a sa chance. Grands : un exercice au hasard, pour qu'aucun ne noie les autres
+  const all=s.sets.reduce((n,g)=>n+size(g),0)<=400,groups=all?[s.sets]:s.sets.map(g=>[Math.random(),g]).sort((x,y)=>x[0]-y[0]).map(x=>[x[1]]);
+  for(const grp of groups){
+    if(!all&&size(grp[0])>2500){
+      const c=T.filter(e=>e.k!==G.prev);if(ref&&c.length&&Math.random()<.5)return draws(c,e=>heavy(e.m,ref)).q;
+      let q;for(let i=0;i<9;i++){q={o,a:rnd(...grp[0].a),b:rnd(...grp[0].b)};if(key(q)!==G.prev)break}
+      return q}
     const pool=[],seen=new Set();let sum=0;
-    for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const c={o,a,b},k=key(c);if(k===G.prev||(s.both&&seen.has(k)))continue;seen.add(k);const f=P.f[k];sum+=ref?(P.t[k]?heavy(usual(P.t[k]).m,ref):2)*(f&&f.w&&f.s<3?1.5:1):!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
-    if(!pool.length)return{o,a:a0,b:b0};
-    const r=Math.random()*sum;return pool.find(p=>p[0]>r)[1];
+    for(const g of grp)for(let a=g.a[0];a<=g.a[1];a++)for(let b=g.b[0];b<=g.b[1];b++){const c={o,a,b},k=key(c),id=s.both?k:a+','+b;if(k===G.prev||seen.has(id))continue;seen.add(id);
+      const f=P.f[k];sum+=ref?(P.t[k]?heavy(usual(P.t[k]).m,ref):2)*(f&&f.w&&f.s<3?1.5:1):!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
+    if(pool.length){const x=Math.random()*sum;return pool.find(p=>p[0]>x)[1]}
   }
-  const c=T.filter(e=>e.k!==G.prev);if(ref&&c.length&&Math.random()<.5)return draws(c,e=>heavy(e.m,ref)).q;
-  for(let i=0;i<9;i++){q={o,a:rnd(a0,a1),b:rnd(b0,b1)};if(key(q)!==G.prev)break}
-  return q;
+  return{o,a:s.sets[0].a[0],b:s.sets[0].b[0]};
 }
 function tip({o,a,b}){
+  if(!a||!b)return o==='x'?'Multiplier par 0 donne toujours 0.':`Ajouter 0 ne change rien : ${a+b}.`;
   if(o==='+'){
     if(b>a)[a,b]=[b,a];const u=a%10,v=b%10,k=10-u;
     if(b>=10){const c=a+b-v;return v?`Ajoute d’abord les dizaines : ${a} + ${b-v} = ${c}. Puis les unités : ${c} + ${v} = ${a+b}.`:`Ajoute seulement des dizaines : ${a} + ${b} = ${a+b}.`}
@@ -189,11 +199,13 @@ function pic(q){
 const stairs=(on,act)=>`<div class="stairs">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-${act}="${n}" aria-label="Table de ${n}" aria-pressed="${on(n)}"><b class="rod" style="height:${n/12*100}%;color:${INK(Math.min(n,10))};background:${n>10?`linear-gradient(${COL[n-10]} ${(n-10)/n*100}%,${COL[10]} 0)`:COL[n]}">${n}</b></button>`).join('')}</div>`;
 const chip=(act,v,txt,on)=>`<button data-${act}="${v}" aria-pressed="${on}">${txt}</button>`;
 const clockTxt=ms=>{const t=Math.floor(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const range=(id,name,[a,b])=>`<div class="rng"><b>${name}</b><label for="${id}0">De</label><input id="${id}0" type="number" inputmode="numeric" min="1" max="999" value="${a}"><label for="${id}1">à</label><input id="${id}1" type="number" inputmode="numeric" min="1" max="999" value="${b}"></div>`;
+const range=(id,name,[a,b])=>`<div class="rng"><b>${name}</b><label for="${id}0">De</label><input id="${id}0" type="number" inputmode="numeric" min="0" max="999" value="${a}"><label for="${id}1">à</label><input id="${id}1" type="number" inputmode="numeric" min="0" max="999" value="${b}"></div>`;
 
 // Un exercice = opérations + plages, dans n'importe quel ordre. Chaque partie finie va dans P.h
-const exo=s=>[[...s.ops].sort().reverse().join(''),...[s.r1,s.r2].sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(r=>r.join('-'))].join('|');
-const exoName=k=>{const [o,a,b]=k.split('|'),f=r=>{const [x,y]=r.split('-');return x===y?x:`(${x} à ${y})`};return `${f(a)} ${[...o].map(sign).join(' et ')} ${f(b)}`};
+const exo=s=>[...s.ops].sort().reverse().join('')+'|'+[...new Set(s.sets.map(g=>[g.a,g.b].sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(r=>r.join('-')).join('|')))].sort().join('&');
+const unexo=k=>({ops:[...k.split('|')[0]],sets:k.slice(k.indexOf('|')+1).split('&').map(x=>{const [a,b]=x.split('|').map(r=>r.split('-').map(Number));return{a,b}})});
+const nm=r=>r[0]===r[1]?''+r[0]:`${r[0]} à ${r[1]}`, setName=g=>`${nm(g.a)} × ${nm(g.b)}`.replace('×',P.set.ops.length===1?sign(P.set.ops[0]):'et');
+const exoName=k=>{const {ops,sets}=unexo(k),f=r=>r[0]===r[1]?r[0]:`(${nm(r)})`;return sets.map(g=>`${f(g.a)} ${ops.map(sign).join(' et ')} ${f(g.b)}`).join(', ')};
 const rate=g=>g.ms?g.n/g.ms*60000:0, pct=g=>g.nc?null:g.ok/g.n*100, fr=(x,d=0)=>x.toFixed(d).replace('.',',');
 const dm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
 const games=()=>P.h.filter(g=>g.k===C).slice(-30);
@@ -226,11 +238,14 @@ ${C===now?'<button class="go" data-start="1">Rejouer cet exercice</button>':`<bu
 home(){const s=P.set,x=s.ops.includes('x'),p=s.ops.includes('+'),no=!s.ops.length;
 return `<section><h1>S’entraîner</h1>
 <h2 style="margin-top:14px">Opérations</h2><div class="half">${chip('op','x','× Multiplications',x)}${chip('op','+','+ Additions',p)}</div>
-<h2>Nombres</h2>${range('r1','Premier nombre',s.r1)}${range('r2','Second nombre',s.r2)}
+<h2>${s.sets.length>1?`${s.sets.length} exercices mélangés`:'Nombres'}</h2>
+${s.sets.length>1?`<div class="row" style="margin-bottom:10px">${s.sets.map((g,i)=>chip('set',i,setName(g),i===s.cur)).join('')}</div>`:''}${range('r1','Premier nombre',s.r1)}${range('r2','Second nombre',s.r2)}
+<div class="row">${s.sets.length<6?'<button data-addset="1">+ Ajouter un exercice</button>':''}${s.sets.length>1?'<button data-delset="1">Retirer</button>':''}</div>
+<details class="opt" id="opt" ${optOpen?'open':''}><summary><span>Options<small>${[s.both&&'deux sens',s.cnt&&'fautes comptées',s.slow&&'calculs lents',s.kb&&'clavier du téléphone'].filter(Boolean).join(', ')||'aucune activée'}</small></span></summary>
 <button class="sw" role="switch" data-both="1" aria-checked="${s.both}"><span>Les deux sens<small>${s.both?'4 × 7, puis 7 × 4':'Toujours premier × second'}</small></span><i></i></button>
 <button class="sw" role="switch" data-cnt="1" aria-checked="${s.cnt}" style="margin-top:8px"><span>Compter les fautes<small>${s.cnt?'Réponse montrée après deux fautes':'Tu réessaies jusqu’à la bonne réponse'}</small></span><i></i></button>
 <button class="sw" role="switch" data-slow="1" aria-checked="${s.slow}" style="margin-top:8px"><span>Insister sur mes calculs lents<small id="si">${slowInfo()}</small></span><i></i></button>
-<button class="sw" role="switch" data-kb="1" aria-checked="${s.kb}" style="margin-top:8px"><span>Clavier du téléphone<small>${s.kb?'À la place des touches de l’appli':'Touches de l’appli'}</small></span><i></i></button>
+<button class="sw" role="switch" data-kb="1" aria-checked="${s.kb}" style="margin-top:8px"><span>Clavier du téléphone<small>${s.kb?'À la place des touches de l’appli':'Touches de l’appli'}</small></span><i></i></button></details>
 <h2>Durée</h2><button class="sw" role="switch" data-inf="1" aria-checked="${s.inf}"><span>Partie infinie<small>${s.inf?'Elle continue jusqu’à ce que tu appuies sur Stop':'S’arrête selon la durée choisie'}</small></span><i></i></button>
 <div class="len" style="margin-top:10px" ${s.inf?'hidden':''}>${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chrono',s.mode==='t')}<div><label for="len">${s.mode==='q'?'Questions':'Minutes'}</label><input id="len" type="number" inputmode="numeric" min="1" value="${s.mode==='q'?s.q:s.t}"></div></div>
 <button class="go" data-start="1" ${no?'disabled':''}>${no?'Choisis une opération':'Commencer'}</button></section>`},
@@ -337,21 +352,28 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.k)return press(d.k);
   if(d.go)return go(d.go);if(d.start)return start();if(d.again)return start(G.keys);
   if(d.review)return start(view==='end'?[...new Set(G.miss)]:weak());if(d.next){back=performance.now();return next()}if(d.pause)return pause();if(d.resume)return resume();
-  if(d.load){const [o,a,z]=C.split('|');s.ops=[...o];s.r1=a.split('-').map(Number);s.r2=z.split('-').map(Number);save();return start()}if(d.quit)return go('end');
+  if(d.load){const u=unexo(C);s.ops=u.ops;s.sets=u.sets;s.cur=0;s.r1=u.sets[0].a;s.r2=u.sets[0].b;save();return start()}if(d.quit)return go('end');
   if(d.show){b.querySelector('b').textContent=d.show;return}
-  if(d.train){s.ops=[d.train];if(d.train==='x'){s.r1=[2,10];s.r2=[L.n,L.n]}save();return start()}
+  if(d.train){s.ops=[d.train];if(d.train==='x')setOnly([2,10],[L.n,L.n]);else setOnly([1,20],[1,20]);save();return start()}
   if(d.lop)L.op=d.lop;else if(d.ln)L.n=+d.ln;else if(d.hide)L.hide=!L.hide;
   else if(d.reset){if(sure){P={...fresh(),e:P.e+1,set:s};save();sure=false}else sure=true}
   else if(d.keep)sure=false;
-  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;if(d.kb)s.kb=!s.kb;if(d.inf)s.inf=!s.inf;save()}
+  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.mode)s.mode=d.mode;if(d.both)s.both=!s.both;if(d.cnt)s.cnt=!s.cnt;if(d.slow)s.slow=!s.slow;if(d.kb)s.kb=!s.kb;if(d.inf)s.inf=!s.inf;
+    // nouvel exercice : la première table pas encore prise
+    if(d.addset){const n=[5,2,3,4,6,7,8,9,10].find(n=>!s.sets.some(g=>g.b[0]===n&&g.b[1]===n))||11;s.sets.push({a:[2,9],b:[n,n]});s.cur=s.sets.length-1}
+    if(d.delset){s.sets.splice(s.cur,1);s.cur=Math.max(0,s.cur-1)}
+    if(d.set)s.cur=+d.set;
+    if(d.addset||d.delset||d.set){s.r1=[...s.sets[s.cur].a];s.r2=[...s.sets[s.cur].b]}
+    save()}
   const sel=Object.entries(d)[0];draw();
   main.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true})});
+document.addEventListener('toggle',ev=>{if(ev.target.id==='opt')optOpen=ev.target.open},true);
 document.addEventListener('change',ev=>{const e=ev.target,s=P.set;if(e.id==='exo'){C=e.value;at=-1;draw();return $('#exo').focus()}
   const lim=(v,max)=>Math.min(max,Math.max(1,Math.round(+v)||1));
   if(e.id==='len'){const k=s.mode;s[k]=lim(e.value,k==='q'?500:60);e.value=s[k];return save()}
   const m=/^(r[12])([01])$/.exec(e.id);if(!m)return;
-  const r=s[m[1]],i=+m[2],v=lim(e.value,999);r[i]=v;if(r[0]>r[1])r[1-i]=v;
-  $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];$('#si').textContent=slowInfo();save()});
+  const r=s[m[1]],i=+m[2],v=Math.min(999,Math.max(0,Math.round(+e.value)||0));r[i]=v;if(r[0]>r[1])r[1-i]=v;
+  $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];s.sets[s.cur]={a:s.r1,b:s.r2};$('#si').textContent=slowInfo();const c=$(`[data-set="${s.cur}"]`);if(c)c.textContent=setName(s.sets[s.cur]);save()});
 document.addEventListener('keydown',ev=>{if(view!=='play'||ev.target.id==='kb')return;
   if(/^\d$/.test(ev.key))press(ev.key);
   else if(ev.key==='Enter'&&!ev.target.closest('button')&&G.st==='bad')next()});
