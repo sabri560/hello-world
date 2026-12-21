@@ -127,12 +127,15 @@ const res=q=>q.o==='x'?q.a*q.b:q.a+q.b, sign=o=>o==='x'?'×':'+';
 const key=q=>q.o+Math.min(q.a,q.b)+','+Math.max(q.a,q.b);
 const parse=k=>{const [a,b]=k.slice(1).split(',').map(Number);return{o:k[0],a,b}};
 const weak=()=>Object.keys(P.f).filter(k=>P.f[k].w&&P.f[k].s<3);
-// Entraînement ciblé : P.t garde les 5 derniers temps de chaque calcul, on compare leur médiane
+// Entraînement ciblé : P.t garde les 5 derniers temps de chaque calcul, on compare leur moyenne sans les temps anormaux
 const mid=l=>{const a=[...l].sort((x,y)=>x-y),i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
+// Anormal = plus de 2,5 fois le temps du milieu, que les valeurs extrêmes ne déplacent presque pas.
+// Avec 2 temps il n'y a pas de milieu : on écarte le plus long s'il dépasse 2,5 fois l'autre
+const usual=l=>{const lim=2.5*(l.length===2?Math.min(...l):mid(l)),ok=l.filter(x=>x<=lim);return{m:ok.reduce((a,x)=>a+x,0)/ok.length,out:l.length-ok.length}};
 function keep(k,ms){const l=[...(P.t[k]||[]),ms].slice(-5);delete P.t[k];P.t[k]=l;
   const ks=Object.keys(P.t);if(ks.length>600)delete P.t[ks[0]]}
 const inR=(q,s=P.set)=>{const is=(n,g)=>n>=g[0]&&n<=g[1];return is(q.a,s.r1)&&is(q.b,s.r2)?q:is(q.b,s.r1)&&is(q.a,s.r2)?{o:q.o,a:q.b,b:q.a}:null};
-const timed=o=>Object.keys(P.t).filter(k=>k[0]===o).map(k=>({k,q:inR(parse(k)),m:mid(P.t[k])})).filter(e=>e.q);
+const timed=o=>Object.keys(P.t).filter(k=>k[0]===o).map(k=>({k,q:inR(parse(k)),m:usual(P.t[k]).m})).filter(e=>e.q);
 // Deux fois plus lent que d'habitude = quatre fois plus souvent (entre 0,25 et 9)
 const heavy=(m,ref)=>Math.min(9,Math.max(.25,(m/ref)**2));
 const draws=(l,w)=>{let sum=0;const c=l.map(e=>sum+=w(e)),x=Math.random()*sum;return l[c.findIndex(v=>v>x)]};
@@ -150,7 +153,7 @@ function pick(){
   const T=G.slow?timed(o):[],ref=T.length>2?mid(T.map(e=>e.m)):0;
   if((a1-a0+1)*(b1-b0+1)<=2500){
     const pool=[],seen=new Set();let sum=0;
-    for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const c={o,a,b},k=key(c);if(k===G.prev||(s.both&&seen.has(k)))continue;seen.add(k);const f=P.f[k];sum+=ref?(P.t[k]?heavy(mid(P.t[k]),ref):2)*(f&&f.w&&f.s<3?1.5:1):!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
+    for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const c={o,a,b},k=key(c);if(k===G.prev||(s.both&&seen.has(k)))continue;seen.add(k);const f=P.f[k];sum+=ref?(P.t[k]?heavy(usual(P.t[k]).m,ref):2)*(f&&f.w&&f.s<3?1.5:1):!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
     if(!pool.length)return{o,a:a0,b:b0};
     const r=Math.random()*sum;return pool.find(p=>p[0]>r)[1];
   }
@@ -264,7 +267,7 @@ return `<section><h1>${!G.n?'Partie arrêtée':!G.cnt?'Partie terminée':!G.err?
 ${G.cnt?`<div><b>${G.ok}/${G.n}</b>réussies sans faute</div><div><b class="${G.err?'bad':''}">${G.err}</b>faute${G.err>1?'s':''} de frappe ou de calcul</div>
 <div><b>${pc} %</b>de réussite</div>`:`<div><b>${G.n}</b>calcul${G.n>1?'s':''} trouvé${G.n>1?'s':''}</div>`}<div><b>${G.n?(G.ms/G.n/1000).toFixed(1).replace('.',',')+' s':'–'}</b>par question</div></div>
 <button class="go" data-again="1">Rejouer</button>${G.k&&G.n>=5?'<button data-go="scores" style="width:100%;margin-top:10px">Voir mes scores</button>':''}<button data-go="home" style="width:100%;margin-top:10px">Changer les réglages</button>
-${sl.length?`<h2>Tes calculs les plus lents</h2><p class="soft">Temps moyen, et du plus rapide au plus lent. Le plus long&nbsp;: ${worst.q.a} ${sign(worst.q.o)} ${worst.q.b}, ${msTxt(worst.ms)}. Le plus court&nbsp;: ${best.q.a} ${sign(best.q.o)} ${best.q.b}, ${msTxt(best.ms)}.</p>${slowRows(sl.slice(0,8),sl[0].avg)}${sl.length>8?`<details><summary>Voir les ${sl.length-8} autres</summary>${slowRows(sl.slice(8),sl[0].avg)}</details>`:''}`:''}
+${sl.length?`<h2>Tes calculs les plus lents</h2><p class="soft">Temps moyen, sans les temps anormalement longs. Le plus long&nbsp;: ${worst.q.a} ${sign(worst.q.o)} ${worst.q.b}, ${msTxt(worst.ms)}. Le plus court&nbsp;: ${best.q.a} ${sign(best.q.o)} ${best.q.b}, ${msTxt(best.ms)}.</p>${slowRows(sl.slice(0,8),sl[0].avg)}${sl.length>8?`<details><summary>Voir les ${sl.length-8} autres</summary>${slowRows(sl.slice(8),sl[0].avg)}</details>`:''}`:''}
 ${m.length?`<h2>Tes fautes</h2><div class="lesson">${m.map(k=>{const q=parse(k),w=[...G.log.filter(x=>key(x.q)===k).flatMap(x=>x.w),...(!G.st&&key(G.q)===k?G.w:[])];return `<p><b>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</b><br><span class="bad">Tu as tapé ${typed(w)}</span><br>${tip(q)}</p>`}).join('')}</div><button class="go" data-review="1">Revoir mes erreurs</button>`:''}</section>`}};
 
 function draw(top){main.innerHTML=V[view]();if(top)main.scrollTop=0;
@@ -295,9 +298,9 @@ function shown(){t0=performance.now();hid=document.hidden?t0:0}
 document.addEventListener('visibilitychange',()=>{const n=performance.now();if(document.hidden){hid=n;if(view==='play'&&G.st!=='bad')G.ms+=n-tick;tick=n}else{tick=n;if(hid){t0+=n-hid;hid=0}}});
 const msTxt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f')+'\u00a0ms';
 const typed=w=>w.length>1?`${w.slice(0,-1).join(', ')} puis ${w[w.length-1]}`:w[0];
-function slow(){const m={};for(const x of G.log){if(x.x)continue;const k=key(x.q),e=m[k]??={q:x.q,n:0,ms:0,w:0,lo:1e9,hi:0};e.n++;e.ms+=x.ms;e.lo=Math.min(e.lo,x.ms);e.hi=Math.max(e.hi,x.ms);e.w+=x.w.length}
-  return Object.values(m).map(e=>({...e,avg:e.ms/e.n})).sort((a,b)=>b.avg-a.avg)}
-function slowRows(l,max){return `<div class="slow">${l.map(e=>`<b>${e.q.a} ${sign(e.q.o)} ${e.q.b}</b><div><i style="width:${e.avg/max*100}%"></i>${e.n>1?`<small>de ${msTxt(e.lo).replace('\u00a0ms','')} à ${msTxt(e.hi).replace('\u00a0ms','')}</small>`:''}</div><span>${msTxt(e.avg)}<small>${e.n} fois${e.w?`, ${e.w} faute${e.w>1?'s':''}`:''}</small></span>`).join('')}</div>`}
+function slow(){const m={};for(const x of G.log){if(x.x)continue;const k=key(x.q),e=m[k]??={q:x.q,n:0,l:[],w:0,lo:1e9,hi:0};e.n++;e.l.push(x.ms);e.lo=Math.min(e.lo,x.ms);e.hi=Math.max(e.hi,x.ms);e.w+=x.w.length}
+  return Object.values(m).map(e=>{const u=usual(e.l);return{...e,avg:u.m,out:u.out}}).sort((a,b)=>b.avg-a.avg)}
+function slowRows(l,max){return `<div class="slow">${l.map(e=>`<b>${e.q.a} ${sign(e.q.o)} ${e.q.b}</b><div><i style="width:${e.avg/max*100}%"></i>${e.n>1?`<small>de ${msTxt(e.lo).replace('\u00a0ms','')} à ${msTxt(e.hi).replace('\u00a0ms','')}</small>`:''}</div><span>${msTxt(e.avg)}<small>${e.n} fois${e.w?`, ${e.w} faute${e.w>1?'s':''}`:''}${e.out?`<br>${e.out} temps écarté${e.out>1?'s':''}`:''}</small></span>`).join('')}</div>`}
 // Un calcul terminé : trouvé, ou montré après deux fautes
 function done(st){const ms=Math.round(performance.now()-t0),k=key(G.q),f=P.f[k]||{s:0,w:0};clock();if(view!=='play')return;
   G.n++;P.n++;if(st==='ok')keep(k,ms);G.log.push({q:G.q,ms,w:G.w,x:st==='bad'});
