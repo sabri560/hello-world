@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Maths en réglettes</title>
+<meta name="claude:search" content="Application de calcul mental en français pour téléphone, limitée aux multiplications et aux additions. On choisit ses tables sur un escalier de réglettes colorées, on répond sur un pavé numérique, et chaque erreur est expliquée puis reposée. Comprend des leçons, un mode chronométré et une grille des tables apprises. Mental math trainer, times tables, flashcards, Cuisenaire rods.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd6de,#29131d);--card:light-dark(#fff,#3b2130);--ink:light-dark(#25131c,#ffeef2);--soft:light-dark(#6d4c5a,#d9b3c1);--line:light-dark(#e9b4c0,#694356);--go:light-dark(#1746d1,#8fb0ff);--on:light-dark(#fff,#101b40);--good:light-dark(#17713a,#7fdc9d);--bad:light-dark(#b3202a,#ff9d9d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+main{flex:1;overflow-y:auto}
+section{max-width:560px;margin:auto;padding:20px 16px 28px}
+section.play{height:100%;display:flex;flex-direction:column;padding-block:12px}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:19px;line-height:1.2;margin:26px 0 10px}
+p{margin:0 0 10px}.soft{color:var(--soft)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--go);color:var(--on);border-color:var(--go);width:100%;min-height:58px;font-size:19px;font-weight:800;margin-top:20px}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.half button{min-height:56px;font-size:16px;padding:6px 4px}
+input{width:76px;height:46px;font-size:18px;font-weight:600;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:0 10px}
+.stairs{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;height:210px;margin-top:8px}
+.stairs button{border:0;background:none;padding:0;height:100%;display:flex;align-items:flex-end;border-radius:6px}
+.stairs b{width:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;border-radius:5px;font-size:15px}
+.stairs [aria-pressed=false] b{background:none!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--line)}
+.rod{box-shadow:inset 0 0 0 1px #ffffff59,inset -3px -3px 0 #0000002e}
+.rods{display:grid;gap:3px;margin:10px 0}
+.rods div{display:flex}.rods i{height:15px;border-radius:3px}
+.top{display:flex;align-items:center;gap:12px}
+.bar{flex:1;height:12px;border-radius:6px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;background:var(--go)}
+.ask{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:8px 0}
+.q{font-size:clamp(44px,15vw,72px);font-weight:800;line-height:1.1;white-space:nowrap}
+.a{font-size:44px;font-weight:800;line-height:64px;height:68px;width:200px;margin:12px auto 0;background:var(--card);border-radius:14px;border:3px solid var(--line)}
+.a.ok{border-color:var(--good);color:var(--good)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{min-height:clamp(48px,8.5vh,66px);font-size:25px;padding:0}
+.pad .ent{background:var(--go);color:var(--on);border-color:var(--go)}
+.fix{background:var(--card);border-radius:16px;padding:18px;text-align:left}
+.fix strong{display:block;font-size:30px;line-height:1.2}.bad{color:var(--bad)}
+.lesson{background:var(--card);border-radius:16px;padding:16px}
+.line{display:grid;grid-template-columns:84px 1fr 64px;gap:8px;align-items:center;width:100%;border:0;border-radius:0;background:none;padding:0;text-align:left;border-top:1px solid var(--line)}
+.line:first-child{border-top:0}.line b{font-size:20px;text-align:right}
+.line .rods{margin:0}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.figs div{font-size:14px;line-height:1.3}.figs b{display:block;font-size:32px;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;font-size:13px;text-align:center}
+.grid span{aspect-ratio:1;display:grid;place-items:center;border-radius:4px}
+.n0{background:var(--card);color:var(--soft)}.n1{background:#ffd21f;color:#25131c}.n2{background:#247a45;color:#fff}.n3{background:#c62832;color:#fff}
+.key span{padding:2px 10px;border-radius:6px;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);padding:6px max(8px,calc(50% - 280px))}
+nav button{border:0;background:none;min-height:54px;font-size:14px;padding:4px;color:var(--soft)}
+nav svg{display:block;margin:0 auto 2px;width:24px;height:24px}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+</style></head><body>
+<main id="main"><section><h1>Maths en réglettes</h1><p>Chargement…</p></section></main>
+<nav id="nav" aria-label="Menu">
+<button data-go="learn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h9v16H2zM13 4h9v16h-9z"/></svg>Apprendre</button>
+<button data-go="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 16h4v5H3zM10 10h4v11h-4zM17 3h4v18h-4z"/></svg>S’entraîner</button>
+<button data-go="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Progrès</button>
+</nav>
+<script>
+{
+const $=s=>document.querySelector(s), main=$('#main'), KEY='reglettes1';
+const COL=['','#f4f1ee','#d3282f','#8bcf4d','#8a3fb0','#ffd21f','#19693b','#2b2a33','#8a4f2a','#1f5fd0','#f07d1a'];
+const INK=n=>[1,3,5,10].includes(n)?'#25131c':'#fff';
+const fresh=()=>({e:0,n:0,ok:0,days:0,last:'',f:{},set:{ops:['x'],tabs:[2,5,7],mul:[2,10],add:[1,20],mode:'q',q:20,t:2}});
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const day=(d=0)=>{const t=new Date();t.setDate(t.getDate()+d);return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
+let P=fresh(), view='home', G=null, L={op:'x',n:7,hide:false}, sure=false, doc=null, busy=false, dirty=false, timer=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.f)P={...fresh(),...s}}catch{}
+
+// Sauvegarde : dans le téléphone, et dans le compte quand la page est ouverte sur claude.ai
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch{} dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}
+async function push(){if(!doc||busy||!dirty)return;busy=true;dirty=false;
+  try{await doc.set(JSON.parse(JSON.stringify(P)))}catch{dirty=true}
+  busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(push,8000)}}
+async function sync(){try{
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  const d=db.doc('data/users/'+id+'/progress'),s=await d.get();
+  if(!s.exists&&s.metadata?.fromCache)return;
+  const r=s.exists?JSON.parse(JSON.stringify(s.data())):null;
+  if(r&&r.f&&(r.e>P.e||(r.e===P.e&&r.n>P.n))){P={...fresh(),...r};try{localStorage.setItem(KEY,JSON.stringify(P))}catch{} if(view!=='play')draw()}
+  doc=d;if(!r||r.n!==P.n||r.e!==P.e)dirty=true;push();
+}catch{}}
+
+// Calcul
+const res=q=>q.o==='x'?q.a*q.b:q.a+q.b, sign=o=>o==='x'?'×':'+';
+const key=q=>q.o+Math.min(q.a,q.b)+','+Math.max(q.a,q.b);
+const parse=k=>{const [a,b]=k.slice(1).split(',').map(Number);return{o:k[0],a,b}};
+const weak=()=>Object.keys(P.f).filter(k=>P.f[k].w&&P.f[k].s<3);
+const flip=q=>Math.random()<.5?{o:q.o,a:q.b,b:q.a}:q;
+function pick(){
+  if(G.again.length&&G.again[0].at<=G.n)return G.again.shift().q;
+  if(G.keys.length){const c=G.keys.filter(k=>k!==G.prev);return flip(parse((c.length?c:G.keys)[rnd(0,(c.length||G.keys.length)-1)]))}
+  const s=P.set,ops=s.ops.filter(o=>o==='+'||s.tabs.length),o=ops[rnd(0,ops.length-1)];let q;
+  if(o==='x'){
+    const pool=[];let sum=0;
+    for(const t of s.tabs)for(let m=s.mul[0];m<=s.mul[1];m++){const c={o,a:t,b:m},k=key(c);if(k===G.prev)continue;const f=P.f[k];sum+=!f?3:f.w&&f.s<3?6:f.s<3?3:1;pool.push([sum,c])}
+    if(!pool.length)return{o,a:s.tabs[0],b:s.mul[0]};
+    const r=Math.random()*sum;return flip(pool.find(p=>p[0]>r)[1]);
+  }
+  const [lo,hi]=s.add,w=weak().filter(k=>k[0]==='+'&&k!==G.prev).map(parse).filter(q=>q.a>=lo&&q.b<=hi);
+  if(w.length&&Math.random()<.25)return flip(w[rnd(0,w.length-1)]);
+  for(let i=0;i<9;i++){q={o,a:rnd(lo,hi),b:rnd(lo,hi)};if(key(q)!==G.prev)break}
+  return q;
+}
+function tip({o,a,b}){
+  if(o==='+'){
+    if(b>a)[a,b]=[b,a];const u=a%10,v=b%10,k=10-u;
+    if(b>=10){const c=a+b-v;return v?`Ajoute d’abord les dizaines : ${a} + ${b-v} = ${c}. Puis les unités : ${c} + ${v} = ${a+b}.`:`Ajoute seulement des dizaines : ${a} + ${b} = ${a+b}.`}
+    if(u&&u+v>=10)return v===k?`${a} et ${b} se complètent : ils tombent juste sur ${a+b}.`:`Passe par la dizaine : ${a} + ${k} = ${a+k}. Il reste ${v-k} à ajouter : ${a+k} + ${v-k} = ${a+b}.`;
+    return `Pars du plus grand nombre, ${a}, et avance de ${b} : ${a+b}.`;
+  }
+  const t=[1,10,2,5,9,11,4,3,6,12,8,7].find(n=>n===a||n===b);
+  if(!t){const big=Math.max(a,b),x=Math.min(a,b),d=big-big%10,r=big%10;return big<10||!r?`${a} × ${b} = ${a*b}.`:`Découpe ${big} : ${d} × ${x} = ${d*x}, et ${r} × ${x} = ${r*x}. En tout ${a*b}.`}
+  const x=t===a?b:a,r=x*t,d=x*10;
+  return {1:`Multiplier par 1 ne change rien : ${x}.`,10:`Multiplier par 10, c’est compter ${x} dizaines : ${r}.`,2:`Le double de ${x} : ${x} + ${x} = ${r}.`,
+  5:`Prends ${x} × 10 = ${d}, puis la moitié : ${r}.`,9:`Prends ${x} × 10 = ${d}, puis enlève ${x} : ${r}.`,11:`${x} × 10 = ${d}, plus ${x} : ${r}.`,
+  4:`Double deux fois : ${x} → ${x*2} → ${r}.`,3:`Le double de ${x} est ${x*2}, plus ${x} : ${r}.`,6:`${x} × 5 = ${x*5}, plus ${x} : ${r}.`,
+  12:`${x} × 10 = ${d}, plus ${x} × 2 = ${x*2} : ${r}.`,8:`Double trois fois : ${x} → ${x*2} → ${x*4} → ${r}.`,7:`${x} × 5 = ${x*5}, plus ${x} × 2 = ${x*2} : ${r}.`}[t];
+}
+const RULE={2:'Multiplier par 2, c’est doubler.',3:'Prends le double, puis ajoute le nombre une fois.',4:'Double deux fois de suite.',5:'Multiplie par 10, puis prends la moitié.',6:'Multiplie par 5, puis ajoute le nombre une fois.',7:'Multiplie par 5, puis ajoute le double.',8:'Double trois fois de suite.',9:'Multiplie par 10, puis enlève le nombre une fois.',10:'Compte des dizaines : écris un zéro à droite.',11:'Multiplie par 10, puis ajoute le nombre une fois.',12:'Multiplie par 10, puis ajoute le double.'};
+
+// Réglettes
+const bit=(n,max)=>`<i class="rod" style="width:${n/max*100}%;background:${COL[n]}"></i>`;
+const rod=(n,max)=>(n>10?bit(10,max)+bit(n-10,max):bit(n,max));
+function pic(q){
+  const x=Math.min(q.a,q.b),y=Math.max(q.a,q.b);
+  if(q.o==='x')return y>12?'':`<div class="rods" aria-hidden="true">${`<div>${rod(y,12)}</div>`.repeat(x)}</div>`;
+  return y>10?'':`<div class="rods" aria-hidden="true"><div>${rod(y,20)+rod(x,20)}</div></div>`;
+}
+const stairs=(on,act)=>`<div class="stairs">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-${act}="${n}" aria-label="Table de ${n}" aria-pressed="${on(n)}"><b class="rod" style="height:${n/12*100}%;color:${INK(Math.min(n,10))};background:${n>10?`linear-gradient(${COL[n-10]} ${(n-10)/n*100}%,${COL[10]} 0)`:COL[n]}">${n}</b></button>`).join('')}</div>`;
+const chip=(act,v,txt,on)=>`<button data-${act}="${v}" aria-pressed="${on}">${txt}</button>`;
+const range=(id,[a,b])=>`<label for="${id}0">De</label><input id="${id}0" type="number" inputmode="numeric" min="1" value="${a}"><label for="${id}1">à</label><input id="${id}1" type="number" inputmode="numeric" min="1" value="${b}">`;
+
+const V={
+home(){const s=P.set,x=s.ops.includes('x'),p=s.ops.includes('+'),no=!s.ops.length||(x&&!s.tabs.length&&s.ops.length===1);
+return `<section><h1>Que veux-tu travailler ?</h1>
+<div class="half" style="margin-top:14px">${chip('op','x','× Multiplications',x)}${chip('op','+','+ Additions',p)}</div>
+<div ${x?'':'hidden'}><h2>Tables</h2>${stairs(n=>s.tabs.includes(n),'tab')}
+<div class="row" style="margin-top:10px"><span>Multipliées par</span> ${range('mul',s.mul).replace('>De<',' hidden>De<')}</div></div>
+<div ${p?'':'hidden'}><h2>Nombres à additionner</h2><div class="row">${[[1,10],[1,20],[10,99]].map(r=>chip('add',r,r[0]+' à '+r[1],''+r===''+s.add)).join('')}</div>
+<div class="row" style="margin-top:10px">${range('add',s.add)}</div></div>
+<h2>Durée</h2><div class="half">${chip('mode','q','Questions',s.mode==='q')}${chip('mode','t','Chronomètre',s.mode==='t')}</div>
+<div class="row" style="margin-top:8px">${s.mode==='q'?[10,20,50,100].map(n=>chip('q',n,n,s.q===n)).join(''):[1,2,5,10].map(n=>chip('t',n,n+' min',s.t===n)).join('')}</div>
+<button class="go" data-start="1" ${no?'disabled':''}>${!s.ops.length?'Choisis une opération':no?'Choisis une table':'Commencer'}</button></section>`},
+learn(){const x=L.op==='x';return `<section><h1>Apprendre</h1><div class="half" style="margin:14px 0">${chip('lop','x','× Multiplications',x)}${chip('lop','+','+ Additions',!x)}</div>`+(x?
+`${stairs(n=>n===L.n,'ln')}<h2>La table de ${L.n}</h2><p>${RULE[L.n]}</p>
+<div class="row" style="margin-bottom:10px">${chip('hide','1','Cacher les réponses',L.hide)}<span class="soft" ${L.hide?'':'hidden'}>Touche une ligne pour voir</span></div>
+<div class="lesson">${[1,2,3,4,5,6,7,8,9,10].map(m=>`<button class="line" data-show="${L.n*m}"><span>${L.n} × ${m}</span><span class="rods"><span style="display:flex">${bit(Math.min(10,L.n),L.n*10).repeat(L.n>10?0:m)}${L.n>10?(bit(10,L.n*10)+bit(L.n-10,L.n*10)).repeat(m):''}</span></span><b>${L.hide?'?':L.n*m}</b></button>`).join('')}</div>
+<button class="go" data-train="x">S’entraîner sur la table de ${L.n}</button>`:
+`<h2>Les paires qui font 10</h2><p>Connais-les par cœur : elles servent dans presque toutes les additions.</p>
+<div class="lesson rods" style="gap:8px">${[1,2,3,4,5,6,7,8,9].map(n=>`<div style="align-items:center"><span style="width:76px;flex:none">${n} + ${10-n}</span><span style="flex:1;display:flex">${bit(n,10)+bit(10-n,10)}</span></div>`).join('')}</div>
+<h2>Passer par la dizaine</h2><p>8 + 5 : il manque 2 à 8 pour faire 10. Prends ces 2 dans 5, il reste 3. 10 + 3 = <b>13</b>.</p>
+<h2>Les dizaines d’abord</h2><p>47 + 36 : 47 + 30 = 77, puis 77 + 6 = <b>83</b>.</p>
+<h2>Arrondir puis corriger</h2><p>58 + 29 : ajoute 30 au lieu de 29, donc 88. Enlève 1 : <b>87</b>.</p>
+<button class="go" data-train="+">S’entraîner aux additions</button>`)+'</section>'},
+stats(){const w=weak(),r=[2,3,4,5,6,7,8,9,10,11,12],lv=(a,b)=>{const f=P.f[key({o:'x',a,b})];return !f?0:f.s>=3?2:f.w?3:1};
+let known=0;for(const a of r)for(const b of r)if(b>=a&&lv(a,b)===2)known++;
+const alive=P.last===day()||P.last===day(-1);
+return `<section><h1>${P.n?`${known} multiplication${known>1?'s':''} sue${known>1?'s':''} sur 66`:'Tes progrès apparaîtront ici'}</h1>
+<p class="soft">Une multiplication est sue après trois bonnes réponses de suite.</p>
+<div class="figs"><div><b>${P.n}</b>réponse${P.n>1?'s données':' donnée'}</div><div><b>${P.n?Math.round(P.ok/P.n*100)+' %':'–'}</b>de bonnes réponses</div><div><b>${alive?P.days:0}</b>jour${alive&&P.days>1?'s':''} de suite</div></div>
+<div class="grid"><span>×</span>${r.map(n=>`<b>${n}</b>`).join('')}${r.map(a=>`<b style="align-self:center">${a}</b>`+r.map(b=>`<span class="n${lv(a,b)}">${a*b}</span>`).join('')).join('')}</div>
+<div class="row key" style="margin-top:12px"><span class="n2">Sue</span><span class="n1">En cours</span><span class="n3">À revoir</span><span class="n0">Pas encore vue</span></div>
+${w.length?`<h2>À revoir</h2><p>${w.slice(0,12).map(k=>{const q=parse(k);return `${q.a} ${sign(q.o)} ${q.b} = ${res(q)}`}).join(' ; ')}${w.length>12?` ; et ${w.length-12} autres`:''}</p><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
+${P.n?`<p style="margin-top:28px"><button data-reset="1">${sure?'Oui, tout effacer':'Effacer mes progrès'}</button> ${sure?'<button data-keep="1">Annuler</button>':''}</p>`:''}</section>`},
+play(){const q=G.q,s=P.set,fixing=G.st==='bad';
+return `<section class="play"><div class="top"><button data-quit="1">Arrêter</button><div class="bar"><i id="fill"></i></div><b id="left"></b></div>
+<div class="ask" aria-live="polite">${fixing?`<div class="fix"><p class="bad">Tu as répondu ${G.in}</p><strong>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</strong>${pic(q)}<p>${tip(q)}</p></div>`:
+`<div class="q">${q.a} ${sign(q.o)} ${q.b}</div><div class="a ${G.st}" id="ans">${G.in}</div>`}</div>
+${fixing?'<button class="go" data-next="1">J’ai compris</button>':`<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Effacer">⌫</button><button data-k="0">0</button><button data-k="ok" class="ent">OK</button></div>`}</section>`},
+end(){const m=[...new Set(G.miss)],pc=G.n?Math.round(G.ok/G.n*100):0;
+return `<section><h1>${!G.n?'Partie arrêtée':pc===100?'Sans faute !':pc>=80?'Très bien !':'Continue, ça rentre'}</h1>
+<div class="figs"><div><b>${G.ok}/${G.n}</b>bonnes réponses</div><div><b>${pc} %</b>de réussite</div><div><b>${G.n?(G.ms/G.n/1000).toFixed(1).replace('.',',')+' s':'–'}</b>par question</div></div>
+${m.length?`<h2>À retenir</h2><div class="lesson">${m.map(k=>{const q=parse(k);return `<p><b>${q.a} ${sign(q.o)} ${q.b} = ${res(q)}</b><br>${tip(q)}</p>`}).join('')}</div><button class="go" data-review="1">Revoir mes erreurs</button>`:''}
+<button class="go" data-again="1">Rejouer</button><button data-go="home" style="width:100%;margin-top:10px">Changer les réglages</button></section>`}};
+
+function draw(top){main.innerHTML=V[view]();if(top)main.scrollTop=0;
+  $('#nav').hidden=view==='play';
+  for(const b of document.querySelectorAll('nav button'))b.dataset.go===view||(view==='end'&&b.dataset.go==='home')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  if(view==='play')meter()}
+function meter(){const t=G.mode==='t',lim=G.t*60000,left=Math.max(0,Math.ceil((lim-G.ms)/1000));
+  $('#fill').style.width=(t?Math.min(100,G.ms/lim*100):G.n/G.goal*100)+'%';
+  $('#left').textContent=t?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):Math.min(G.n+1,G.goal)+'/'+G.goal}
+function go(v){view=v;sure=false;draw(true)}
+function start(keys=[]){const s=P.set;G={keys,mode:keys.length?'q':s.mode,goal:keys.length?Math.min(30,Math.max(6,keys.length*3)):s.q,t:s.t,n:0,ok:0,ms:0,again:[],miss:[],prev:'',in:'',st:'',q:null};
+  G.q=pick();go('play')}
+function next(){if(!G||view!=='play')return;
+  if(G.mode==='t'?G.ms>=G.t*60000:G.n>=G.goal){go('end');return}
+  G.prev=key(G.q);G.q=pick();G.in='';G.st='';draw()}
+function answer(){if(G.in===''||G.st)return;
+  const good=+G.in===res(G.q),k=key(G.q),f=P.f[k]||{s:0,w:0};
+  G.n++;P.n++;
+  if(good){G.ok++;P.ok++;f.s++}else{f.s=0;f.w=1;G.miss.push(k);G.again.push({at:G.n+2,q:G.q})}
+  if(G.q.o==='+'){if(f.w&&f.s<3)P.f[k]=f;else delete P.f[k]}else P.f[k]=f;
+  if(P.last!==day()){P.days=P.last===day(-1)?P.days+1:1;P.last=day()}
+  save();G.st=good?'ok':'bad';draw();if(good)setTimeout(next,450)}
+function press(k){if(view!=='play'||G.st)return;
+  if(k==='ok')return answer();
+  if(k==='del')G.in=G.in.slice(0,-1);else if(G.in.length<4)G.in=String(+(G.in+k));
+  $('#ans').textContent=G.in;if(G.in!==''&&+G.in===res(G.q))answer()}
+const tgl=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,s=P.set;
+  if(d.k)return press(d.k);
+  if(d.go)return go(d.go);if(d.start)return start();if(d.again)return start(G.keys);
+  if(d.review)return start(weak());if(d.next)return next();if(d.quit)return go('end');
+  if(d.show){b.querySelector('b').textContent=d.show;return}
+  if(d.train){s.ops=[d.train];if(d.train==='x')s.tabs=[L.n];save();return start()}
+  if(d.lop)L.op=d.lop;else if(d.ln)L.n=+d.ln;else if(d.hide)L.hide=!L.hide;
+  else if(d.reset){if(sure){P={...fresh(),e:P.e+1,set:s};save();sure=false}else sure=true}
+  else if(d.keep)sure=false;
+  else{if(d.op)s.ops=tgl(s.ops,d.op);if(d.tab)s.tabs=tgl(s.tabs,+d.tab).sort((a,b)=>a-b);
+    if(d.add)s.add=d.add.split(',').map(Number);if(d.mode)s.mode=d.mode;if(d.q)s.q=+d.q;if(d.t)s.t=+d.t;save()}
+  const sel=Object.entries(d)[0];draw();
+  main.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true})});
+document.addEventListener('change',ev=>{const m=/^(mul|add)([01])$/.exec(ev.target.id);if(!m)return;
+  const r=P.set[m[1]],i=+m[2],v=Math.min(m[1]==='mul'?99:999,Math.max(1,Math.round(+ev.target.value)||1));r[i]=v;if(r[0]>r[1])r[1-i]=v;
+  $('#'+m[1]+'0').value=r[0];$('#'+m[1]+'1').value=r[1];save();
+  for(const c of document.querySelectorAll('[data-add]'))c.setAttribute('aria-pressed',c.dataset.add===''+P.set.add)});
+document.addEventListener('keydown',ev=>{if(view!=='play')return;
+  if(/^\d$/.test(ev.key))press(ev.key);else if(ev.key==='Backspace')press('del');
+  else if(ev.key==='Enter'&&!ev.target.closest('button')){G.st==='bad'?next():press('ok')}});
+// Le chronomètre s'arrête pendant les corrections et quand l'appli est cachée
+let tick=Date.now();
+setInterval(()=>{const now=Date.now(),dt=Math.min(now-tick,500);tick=now;
+  if(view!=='play'||G.st||document.hidden)return;G.ms+=dt;meter();if(G.mode==='t'&&G.ms>=G.t*60000)go('end')},200);
+addEventListener('pagehide',push);
+const boot=d=>{if(d&&d.view){view=d.view;G=d.G;L=d.L||L}draw();if(view==='play'&&G.st==='ok')setTimeout(next,450)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,G,L}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+if(window.claude?.use)sync();
+}
+</script></body></html>
